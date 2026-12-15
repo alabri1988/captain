@@ -42,7 +42,7 @@ def index(request):  # تعريف الصفحة الرئيسية: تستقبل ط
         months.append(dict(label=f"{m}-{y}", total=calc.total(items),  # عنوان الشهر بصيغة شهر-سنة وإجمالي كل حقول الشهر من calc.total
                            periods=[dict(rows=g, pay=calc.payout(g, k), remaining=g[-1]["remaining_goal"] if g else calc.RENEWAL_GOAL) for g, k in periods]))  # لكل فترة: سجلاتها + حساب كشف الدفع + المتبقي على هدف التجديد عند آخر يوم في الفترة (أو الهدف الكلي لو الفترة فارغة)
     return render(request, "index.html", dict(form=form, months=months,  # نعرض قالب index.html مع بيانات: النموذج، والشهور مقسمة لفترات
-                  all=calc.total(data), goal=calc.renewal_goal(data), stages=calc.renewal_stages(data, today),  # إجمالي الكل، ملخص هدف التجديد، ومراحل التجديد وحالة كل مرحلة
+                  all=calc.total(data), goal=calc.renewal_goal(data, today), stages=calc.renewal_stages(data, today),  # إجمالي الكل، ملخص هدف التجديد (مع النسبة والأيام للمهلة بتاريخ اليوم)، ومراحل التجديد وحالة كل مرحلة
                   need=calc.needed_hours(data, today)))  # الساعات/الطلبات اليومية المطلوبة لإكمال هدف التجديد، تُمرر كلها للقالب
 
 @require_POST  # ديكوريتر: يمنع فتح دالة الحذف إلا بطلب POST (لأمان الحذف وحمايته من الروابط العشوائية)
@@ -66,7 +66,7 @@ def excel(request):  # دالة تصدير إكسل: تستقبل الطلب و�
     for k, g in groupby(data, key=lambda r: calc.period(r["date"])):  # نجمع الأيام المتجاورة حسب فترة الدفع؛ k مفتاح الفترة و g سجلاتها
         p = calc.payout(list(g), k)  # حساب كشف دفع الفترة (قائمة لأن groupby مؤقتة) من دالة calc.payout
         pays.append([p[x] for x in ["label", "pay", "income", "card", "ship", "renewal", "first", "second", "short"]])  # صف الفترة: عنوانها، موعد صرفها، الدخل، كارت البنزين، الشحن، التجديد، الدفعة الأولى والثانية، والعجز
-    goal = calc.renewal_goal(data)  # ملخص هدف التجديد الكلي: المجمّع والمتبقي ونسبة الإكمال (من calc.renewal_goal)
+    goal = calc.renewal_goal(data, timezone.localdate())  # ملخص هدف التجديد الكلي: المجمّع والمتبقي ونسبته والأيام لانتهاء مهلة التجميع (من calc.renewal_goal)
     stages = calc.renewal_stages(data, timezone.localdate())  # تفاصيل مراحل التجديد الثلاث وحالة كل مرحلة بتاريخ اليوم (من calc.renewal_stages)
     goal_sheet = wb.create_sheet("هدف التجديد")  # إنشاء ورقة ثالثة باسم "هدف التجديد" لتفصيل خطة التجميع
     goal_sheet.sheet_view.rightToLeft = True  # اتجاه اليمين لليسار لورقة هدف التجديد
@@ -77,11 +77,14 @@ def excel(request):  # دالة تصدير إكسل: تستقبل الطلب و�
     goal_sheet.append(["المجمّع من الجدول حتى الآن", goal["collected"]])  # صف ما تم تجميعه فعلًا من خصومات التجديد اليومية
     goal_sheet.append(["المتبقي للوصول للمبلغ الكامل", goal["left"]])  # صف المتبقي للوصول للهدف الكامل
     goal_sheet.append(["نسبة الاكتمال %", goal["progress"]])  # صف نسبة تقدم التجميع من الهدف الكلي
+    goal_sheet.append(["نسبة المتبقي %", goal["remaining_pct"]])  # صف نسبة المبلغ المتبقي من الهدف الكلي
+    goal_sheet.append(["تاريخ انتهاء مهلة التجميع", goal["deadline"]])  # صف آخر يوم في مهلة تجميع مبلغ التجديد الكامل (10-2-2027)
+    goal_sheet.append(["الأيام المتبقية حتى انتهاء مهلة التجميع", goal["days_left"]])  # صف الأيام المتبقية من اليوم حتى انتهاء مهلة التجميع
     goal_sheet.append([])  # صف فارغ للفصل البصري قبل جدول المراحل التفصيلي
     goal_sheet.append(["المرحلة", "مبلغ المرحلة", "المبلغ التراكمي", "تاريخ الانتهاء", "راتب التجهيز", "بداية فترة التجديد", "نهاية فترة التجديد",  # عناوين جدول المراحل: الاسم والمبلغ والتراكمي والانتهاء وتاريخ راتب التمويل وفترة تنفيذ التجديد
-                       "المتبقي لإكمالها", "الأيام لراتب التجهيز", "ساعات دوام يومياً على الأقل", "طلبات توصيل يومياً على الأقل"])  # بقية العناوين: المتبقي وأيام متبقية لراتب التجهيز والحد اليومي الأدنى من الساعات والطلبات
+                       "المتبقي لإكمالها", "نسبة المتبقي %", "الأيام لراتب التجهيز", "ساعات دوام يومياً على الأقل", "طلبات توصيل يومياً على الأقل"])  # بقية العناوين: المتبقي ونسبته وأيام متبقية لراتب التجهيز والحد اليومي الأدنى من الساعات والطلبات
     for s in stages:  # نلف على مراحل التجديد المحسوبة (كل مرحلة بها الحقول التفصيلية)
-        goal_sheet.append([s["label"], s["amount"], s["cumulative"], s["expires"], s["salary"], s["window"][0], s["window"][1], s["left"], s["days"], s["hours"], s["orders"]])  # صف المرحلة بالتفصيل: الاسم، المبلغ، التراكمي، الانتهاء، راتب التجهيز، فترة التجديد، المتبقي، الأيام، الساعات/الطلبات اليومية المطلوبة
+        goal_sheet.append([s["label"], s["amount"], s["cumulative"], s["expires"], s["salary"], s["window"][0], s["window"][1], s["left"], s["remaining_pct"], s["days"], s["hours"], s["orders"]])  # صف المرحلة بالتفصيل: الاسم، المبلغ، التراكمي، الانتهاء، راتب التجهيز، فترة التجديد، المتبقي ونسبته، الأيام، الساعات/الطلبات اليومية المطلوبة
     for sheet in wb:  # ضبط عرض الأعمدة في كل أوراق الملف: نلف على كل ورقة في المصنف
         for col in "ABCDEFGHIJKL":  # نلف على أسماء الأعمدة من A إلى L (12 عمودًا)
             sheet.column_dimensions[col].width = 14  # نجعل عرض كل عمود 14 حرفًا تقريبًا لتنسيق مقروء

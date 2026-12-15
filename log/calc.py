@@ -56,11 +56,19 @@ def payout(rows, key):  # تعريف دالة payout: تحسب كشف دفع ف�
     return dict(s, label=f"{start}-{end} / {m}-{y}", pay=pay, card=card, ship=ship,  # نرجع كل الإجماليات مع عنوان الفترة وموعد الدفع ومبلغ الكارت والشحن
                 first=a, second=b, short=round(max(-left, 0), 3))  # الدفعة الأولى والثانية، وقيمة العجز لو المتبقي سالب (نأخذ أكبر قيمة بين -left و 0)
 
-def renewal_goal(rows):  # تعريف دالة renewal_goal: تحسب تقدم تجميع فلوس التجديد بالنسبة للهدف الكلي (120)
+def renewal_goal(rows, today=None):  # تعريف دالة renewal_goal: تحسب تقدم تجميع فلوس التجديد بالنسبة للهدف الكلي (120) ونسبة المتبقي والأيام لانتهاء المهلة
     collected = round(sum(r["renewal"] for r in rows), 3)  # اللي اتجمع فعليًا = مجموع خصومات التجديد اليومية من السجلات، مقربًا لـ 3 علامات
     left = round(max(0, RENEWAL_GOAL - collected), 3)  # المتبقي على الهدف = 120 - اللي اتجمع، ولو اتجمع أكثر لا يقل عن 0
     progress = round(min(collected, RENEWAL_GOAL) / RENEWAL_GOAL * 100, 1) if RENEWAL_GOAL else 0  # نسبة الإنجاز % = (المجمّع ÷ الهدف × 100)، بحد أقصى 100%، مقربة لعلامة عشرية واحدة
-    return dict(parts=RENEWAL_PARTS, goal=RENEWAL_GOAL, collected=collected, left=left, progress=progress)  # نرجع: أجزاء التجديد، الهدف، المجمّع، المتبقي، ونسبة التقدم
+    remaining_pct = round(left / RENEWAL_GOAL * 100, 1) if RENEWAL_GOAL else 0  # نسبة المتبقي % = (المتبقي ÷ الهدف × 100)، مقربة لعلامة عشرية واحدة
+    days_left, deadline_passed = None, False  # الأيام المتبقية لانتهاء مهلة التجميع وحالة انتهائها: تُحسب فقط لو مُرّر تاريخ اليوم
+    if today is not None:  # لو عرفنا النهارده نقدر نحسب أيام المهلة المتبقية
+        if today > REN_TO:  # النهارده عدّى آخر يوم في مهلة تجميع المبلغ الكامل (10-2-2027)
+            days_left, deadline_passed = 0, True  # المهلة انتهت والأيام المتبقية صفر
+        else:  # لسه داخل مهلة التجميع
+            days_left = (REN_TO - today).days + (0 if any(r["date"] == today for r in rows) else 1)  # أيام متبقية حتى 10-2-2027 شاملة النهارده لو لم يُسجل بعد، وغير شاملة له لو سُجل
+    return dict(parts=RENEWAL_PARTS, goal=RENEWAL_GOAL, collected=collected, left=left, progress=progress,  # نرجع: أجزاء التجديد، الهدف، المجمّع، المتبقي، ونسبة الإنجاز
+                remaining_pct=remaining_pct, days_left=days_left, deadline=REN_TO, deadline_passed=deadline_passed)  # ونسبة المتبقي، والأيام لانتهاء المهلة وتاريخها وهل فاتت
 
 def renewal_stages(rows, today):  # تعريف دالة renewal_stages: تحسب لكل مرحلة تجديد المتبقي فيها والأيام والساعات/الطلبات المطلوبة يوميًا لإنهائها في موعدها
     collected = renewal_goal(rows)["collected"]  # إجمالي اللي اتجمع للتجديد من الدالة اللي قبلها
@@ -84,6 +92,8 @@ def renewal_stages(rows, today):  # تعريف دالة renewal_stages: تحسب
             need_hours = math.ceil(daily / per_hour * 10) / 10  # ساعات الشغل اليومية المطلوبة = المطلوب اليومي ÷ صافي الساعة، مقربة لأعلى لعلامة عشرية واحدة
             need_orders = math.ceil(daily / per_order)  # الطلبات اليومية المطلوبة = المطلوب اليومي ÷ صافي الطلب، مقربة لأعلى لعدد صحيح
         stages.append(dict(stage, cumulative=cumulative, left=left, days=max(days, 0),  # نضيف نتيجة المرحلة: بياناتها الأصلية + التراكمي + المتبقي + أيام متبقية (بحد أدنى 0)
+                           progress_pct=round(min(collected, cumulative) / cumulative * 100, 1) if cumulative else 0,  # نسبة منجز المرحلة تراكميًا = المجمّع ÷ المطلوب التراكمي × 100
+                           remaining_pct=round(left / cumulative * 100, 1) if cumulative else 0,  # نسبة متبقي المرحلة تراكميًا = متبقي المرحلة ÷ المطلوب التراكمي × 100
                            hours=need_hours, orders=need_orders, done=left == 0,  # الساعات والطلبات المطلوبة يوميًا، وهل المرحلة انتهت؟
                            overdue=left > 0 and days < 1))  # وهل تجاوزنا الموعد والمرحلة لسه فيها متبقي؟
     return stages  # نرجع قائمة كل المراحل بنتائجها
