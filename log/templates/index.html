@@ -222,6 +222,14 @@
             <td>المتبقي بعد {{ p.funding.label }} (يظل في الحسابين)</td>
             <td>{{ p.funding.remainder_after_stage|floatformat:1 }}</td>
         </tr>
+        <tr>
+            <td>المتبقي بعد {{ p.funding.label }} في الحساب الأول</td>
+            <td>{{ p.funding.remainder_first|floatformat:1 }}</td>
+        </tr>
+        <tr>
+            <td>المتبقي بعد {{ p.funding.label }} في الحساب الثاني</td>
+            <td>{{ p.funding.remainder_second|floatformat:1 }}</td>
+        </tr>
         {% endif %}
         {% if s.short %}
         <tr>
