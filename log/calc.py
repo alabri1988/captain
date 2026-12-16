@@ -7,9 +7,9 @@ NO_BONUS_FROM = date(2026, 12, 13)  # تاريخ من 13-12-2026 لا يوجد B
 CAR_EXPIRY, OPERATING_EXPIRY = date(2027, 1, 31), date(2027, 2, 10)  # تاريخ انتهاء العربية (رخصة السيارة) 31-1-2027، وتاريخ انتهاء بطاقة التشغيل 10-2-2027
 REN_FROM, REN_TO, REN = date(2026, 12, 1), OPERATING_EXPIRY, 1.9  # فترة خصم التجديد: تبدأ 1-12-2026 وتنتهي عند انتهاء التشغيل، وقيمة الخصم اليومي للتجديد = 1.9
 RENEWAL_STAGES = [  # قائمة مراحل/أقساط التجديد المطلوب تجميعها بالترتيب
-    dict(label="التأمين", amount=65, salary=date(2026, 12, 23), window=(date(2027, 1, 1), date(2027, 1, 10)), expires=CAR_EXPIRY),  # المرحلة 1: من راتب 23-12-2026، تجديده في أول عشرة أيام من يناير قبل انتهاء السيارة 31-1-2027
-    dict(label="الشرطة", amount=40, salary=date(2027, 1, 3), window=(date(2027, 1, 11), date(2027, 1, 20)), expires=CAR_EXPIRY),  # المرحلة 2: من راتب 3-1-2027، تجديده في العشرة أيام الثانية من يناير قبل 31-1-2027
-    dict(label="بطاقة التشغيل", amount=15, salary=date(2027, 1, 13), window=(date(2027, 2, 1), date(2027, 2, 10)), expires=OPERATING_EXPIRY),  # المرحلة 3: من راتب 13-1-2027، تجديده من 1 إلى 10 فبراير قبل انتهائه 10-2-2027
+    dict(label="التأمين", amount=65, funding=(date(2026, 12, 1), date(2026, 12, 10)), salary=date(2026, 12, 23), window=(date(2027, 1, 1), date(2027, 1, 10)), expires=CAR_EXPIRY),  # المرحلة 1: مبلغها من فترة 1-10 ديسمبر 2026 التي تنزل راتبها 23-12-2026، وتجديده في أول عشرة أيام من يناير قبل انتهاء السيارة 31-1-2027
+    dict(label="الشرطة", amount=40, funding=(date(2026, 12, 11), date(2026, 12, 20)), salary=date(2027, 1, 3), window=(date(2027, 1, 11), date(2027, 1, 20)), expires=CAR_EXPIRY),  # المرحلة 2: مبلغها من فترة 11-20 ديسمبر التي تنزل 3-1-2027، وتجديده في العشرة أيام الثانية من يناير قبل 31-1-2027
+    dict(label="بطاقة التشغيل", amount=15, funding=(date(2026, 12, 21), date(2026, 12, 31)), salary=date(2027, 1, 13), window=(date(2027, 2, 1), date(2027, 2, 10)), expires=OPERATING_EXPIRY),  # المرحلة 3: مبلغها من فترة 21-31 ديسمبر التي تنزل 13-1-2027، وتجديده من 1 إلى 10 فبراير قبل انتهائه 10-2-2027
 ]  # نهاية قائمة التجديد
 RENEWAL_PARTS = [s["amount"] for s in RENEWAL_STAGES]  # نأخذ مبالغ المراحل فقط: [65, 40, 15]
 RENEWAL_GOAL = sum(RENEWAL_PARTS)  # الهدف الكلي للتجديد = مجموع المبالغ = 65+40+15 = 120
@@ -82,6 +82,12 @@ def renewal_stages(rows, today):  # تعريف دالة renewal_stages: تحسب
     for stage in RENEWAL_STAGES:  # نلف على مراحل التجديد واحدة واحدة بالترتيب: التأمين ثم الشرطة ثم بطاقة التشغيل
         cumulative += stage["amount"]  # نزود المبلغ التراكمي بمبلغ المرحلة دي (65، ثم 105، ثم 120)
         left = round(max(0, cumulative - collected), 3)  # المتبقي للمرحلة دي = المطلوب التراكمي - اللي اتجمع، بحد أدنى 0
+        funding_rows = [r for r in rows if stage["funding"][0] <= r["date"] <= stage["funding"][1]]  # أيام فترة تمويل المرحلة نفسها (مثل فترة التأمين من 1 إلى 10 ديسمبر)
+        funding_pay = payout(funding_rows, period(stage["funding"][0]))  # كشف راتب فترة التمويل: الدخل وبطاقة البترول والشحن والتجديد والحسابان
+        funding_cash = round(funding_pay["income"] - funding_pay["card"] - funding_pay["ship"], 3)  # المتاح نقدًا من راتب فترة التمويل = الدخل - بطاقة البترول - الشحن (ويشمل تجميع التجديد والحسابين)
+        funding_left = round(max(0, stage["amount"] - funding_cash), 3)  # الناقص عن مبلغ المرحلة نفسها (غير التراكمي) بعد راتب فترتها، مثل ناقص التأمين عن 65
+        funding_surplus = round(max(0, funding_cash - stage["amount"]), 3)  # الفائض عن مبلغ المرحلة لو غطّاه راتب فترتها وزيادة
+        remainder_after_stage = round(funding_cash - stage["amount"], 3)  # المتبقي من دخل راتب الفترة بعد البترول والشحن ومبلغ المرحلة: موجب = يظل في الحسابين، وسالب = ناقص عن مبلغ المرحلة
         deadline = stage["salary"] if today <= stage["salary"] else stage["expires"]  # الموعد الأساسي لتجهيز المبلغ هو تاريخ راتب المرحلة، ولو فات نستخدم تاريخ الانتهاء كآخر مهلة
         days = (deadline - today).days + (0 if has_today else 1)  # عدد الأيام المتبقية لحد الموعد النهائي، ونضيف يوم لو النهارده لم يُسجل بعد
         need_hours = need_orders = None  # في البداية: الساعات والطلبات المطلوبة يوميًا غير محسوبة (None)
@@ -94,6 +100,7 @@ def renewal_stages(rows, today):  # تعريف دالة renewal_stages: تحسب
         stages.append(dict(stage, cumulative=cumulative, left=left, days=max(days, 0),  # نضيف نتيجة المرحلة: بياناتها الأصلية + التراكمي + المتبقي + أيام متبقية (بحد أدنى 0)
                            progress_pct=round(min(collected, cumulative) / cumulative * 100, 1) if cumulative else 0,  # نسبة منجز المرحلة تراكميًا = المجمّع ÷ المطلوب التراكمي × 100
                            remaining_pct=round(left / cumulative * 100, 1) if cumulative else 0,  # نسبة متبقي المرحلة تراكميًا = متبقي المرحلة ÷ المطلوب التراكمي × 100
+                           funding_cash=funding_cash, funding_left=funding_left, funding_surplus=funding_surplus, remainder_after_stage=remainder_after_stage,  # متاح راتب فترة التمويل، وناقص مبلغ المرحلة عنه، وفائضه، والمتبقي من الدخل بعد مبلغ المرحلة (بإشارة)
                            hours=need_hours, orders=need_orders, done=left == 0,  # الساعات والطلبات المطلوبة يوميًا، وهل المرحلة انتهت؟
                            overdue=left > 0 and days < 1))  # وهل تجاوزنا الموعد والمرحلة لسه فيها متبقي؟
     return stages  # نرجع قائمة كل المراحل بنتائجها
