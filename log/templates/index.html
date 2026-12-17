@@ -254,14 +254,6 @@
             <td>{{ s.ship }}</td>
         </tr>
         <tr>
-            <td>تجديد السيارة</td>
-            <td>{{ s.renewal|floatformat:3 }}</td>
-        </tr>
-        <tr>
-            <td>المتبقي للتجديد بعد هذه الفترة</td>
-            <td>{{ p.remaining|floatformat:1 }}</td>
-        </tr>
-        <tr>
             <td>الحساب الأول</td>
             <td>{{ s.first|floatformat:1 }}</td>
         </tr>
@@ -269,30 +261,6 @@
             <td>الحساب الثاني</td>
             <td>{{ s.second|floatformat:1 }}</td>
         </tr>
-        {% if p.funding %}
-        <tr>
-            <td>مبلغ {{ p.funding.label }} من الدخل</td>
-            <td>{{ p.funding.amount|floatformat:0 }}</td>
-        </tr>
-        <tr>
-            <td>المتبقي بعد {{ p.funding.label }} (يظل في الحسابين)</td>
-            <td>{{ p.funding.remainder_after_stage|floatformat:1 }}</td>
-        </tr>
-        <tr>
-            <td>المتبقي بعد {{ p.funding.label }} في الحساب الأول</td>
-            <td>{{ p.funding.remainder_first|floatformat:1 }}</td>
-        </tr>
-        <tr>
-            <td>المتبقي بعد {{ p.funding.label }} في الحساب الثاني</td>
-            <td>{{ p.funding.remainder_second|floatformat:1 }}</td>
-        </tr>
-        {% endif %}
-        {% if s.short %}
-        <tr>
-            <td>عجز</td>
-            <td>{{ s.short }}</td>
-        </tr>
-        {% endif %}
     </table>
     {% endwith %}
     {% endfor %}
