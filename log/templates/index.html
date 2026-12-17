@@ -234,6 +234,14 @@
             <th>أيام {{ s.label }}</th>
         </tr>
         <tr>
+            <td>الساعات</td>
+            <td>{{ s.hours|floatformat:1 }}</td>
+        </tr>
+        <tr>
+            <td>الطلبات</td>
+            <td>{{ s.orders }}</td>
+        </tr>
+        <tr>
             <td>الدخل</td>
             <td>{{ s.income|floatformat:3 }}</td>
         </tr>
@@ -290,7 +298,9 @@
     {% endfor %}
 
     <p>
-        <b>مجموع الشهر: الدخل {{ month.total.income|floatformat:3 }} ،
+        <b>مجموع الشهر: الساعات {{ month.total.hours|floatformat:1 }} ،
+        الطلبات {{ month.total.orders }} ،
+        الدخل {{ month.total.income|floatformat:3 }} ،
         البترول {{ month.total.fuel|floatformat:3 }} ،
         الصافي {{ month.total.net|floatformat:3 }}</b>
     </p>
