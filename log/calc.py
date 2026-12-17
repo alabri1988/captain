@@ -1,4 +1,9 @@
 import math  # مكتبة الرياضيات: نستخدمها للتقريب لأعلى/لأسفل مثل ceil و floor
+from .models import RenewalPayment, RENEWAL_TYPES, RENEWAL_TYPE_LABELS, RENEWAL_TYPE_AMOUNTS  # أنواع ومبالغ التجديد من الموديل لتجنب التكرار
+
+RENEWAL_TYPE_INSURANCE = RENEWAL_TYPES[0][0]  # التأمين
+RENEWAL_TYPE_POLICE = RENEWAL_TYPES[1][0]  # الشرطة
+RENEWAL_TYPE_OPERATING = RENEWAL_TYPES[2][0]  # بطاقة تشغيل
 from calendar import monthrange  # مكتبة التقويم: تعطينا عدد أيام أي شهر (علشان نعرف الشهر بينتهي يوم كام)
 from datetime import date, timedelta  # date = تاريخ، و timedelta = مدة زمنية (نضيف بها أيام على تاريخ)
 
@@ -128,3 +133,35 @@ def needed_hours(rows, today):  # تعريف دالة needed_hours: حسب آخ�
     return dict(per_hour=round(per_hour, 3), per_order=round(per_order, 3), left=round(left, 3), days=days,  # نرجع: متوسط الساعة والطلب مقربين، المتبقي مقرب، والأيام المتبقية
                 hours=math.ceil(hours_exact * 10) / 10, hours_exact=round(hours_exact, 3),  # الساعات المطلوبة مقربة لأعلى لعلامة عشرية واحدة + القيمة الدقيقة مقربة لـ 3 علامات
                 orders=math.ceil(orders_exact), orders_exact=round(orders_exact, 1))  # الطلبات المطلوبة مقربة لأعلى لعدد صحيح + القيمة الدقيقة مقربة لعلامة عشرية واحدة
+
+def manual_collected_by_type(payments):  # المبلغ المسجل يدوياً لكل نوع تجديد (يتغير الدخل عند إضافة دفعة جديدة)
+    collected = {t: 0 for t in RENEWAL_TYPE_AMOUNTS}
+    for p in payments:  # نلف على كل دفعة يدوية ونضيف قيمتها لنوعها
+        collected[p.doc_type] = round(collected.get(p.doc_type, 0) + (p.amount or 0), 3)
+    return collected
+
+def renewal_type_summary(payments, today=None):  # تفاصيل المتبقي لكل نوع بنوعه مع المجموع في السطر الأخير
+    collected = manual_collected_by_type(payments)  # المجمّع المسجل يدوياً لكل نوع
+    rows = []
+    total_amount = total_collected = total_remaining = 0
+    expiry_by_type = {  # تاريخ انتهاء كل مستند (المدة المتبقية تُحسب منه)
+        RENEWAL_TYPE_INSURANCE: CAR_EXPIRY,
+        RENEWAL_TYPE_POLICE: CAR_EXPIRY,
+        RENEWAL_TYPE_OPERATING: OPERATING_EXPIRY,
+    }
+    for t in [RENEWAL_TYPE_INSURANCE, RENEWAL_TYPE_POLICE, RENEWAL_TYPE_OPERATING]:  # التأمين، ثم الشرطة، ثم بطاقة التشغيل
+        amount = RENEWAL_TYPE_AMOUNTS[t]  # المبلغ المطلوب للنوع
+        col = round(collected.get(t, 0), 3)  # اللي اتجمع يدوياً لهذا النوع
+        left = round(max(0, amount - col), 3)  # المتبقي للوصول للمبلغ المطلوب
+        total_amount += amount
+        total_collected += col
+        total_remaining += left
+        expiry = expiry_by_type[t]  # تاريخ انتهاء المستند
+        days = (expiry - today).days if today is not None else None  # المدة المتبقية لانتهاء المستند بالأيام
+        rows.append(dict(type=t, label=RENEWAL_TYPE_LABELS[t], amount=amount, collected=col, left=left,  # سطر النوع: الاسم والمبلغ والمجمّع والمتبقي
+                         done=left == 0, expiry=expiry, days=days,
+                         remaining_pct=round(left / amount * 100, 1) if amount else 0))  # نسبة المتبقي %
+    rows.append(dict(type="total", label="المجموع", amount=total_amount, collected=total_collected,  # سطر المجموع: إجماليات كل نوع
+                     left=total_remaining, done=total_remaining == 0, expiry=None, days=None,
+                     remaining_pct=round(total_remaining / total_amount * 100, 1) if total_amount else 0))
+    return rows  # قائمة الأنواع مع سطر المجموع في النهاية

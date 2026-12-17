@@ -7,7 +7,7 @@ from django.utils import timezone  # استيراد timezone: يعطينا تا�
 from django.views.decorators.http import require_POST  # مزخرف (ديكوريتر) يجبر الدالة على استقبال طلب POST فقط، ويرفض أي GET
 from openpyxl import Workbook  # استيراد Workbook من مكتبة openpyxl: لإنشاء ملف Excel من الكود
 from . import calc  # استيراد ملف calc.py الموجود في نفس المجلد (. تعني نفس الباكدج): يحتوي دوال الحساب مثل row وtotal وpayout
-from .models import Day  # استيراد نموذج Day من نفس الباكدج: جدول قاعدة البيانات الذي يخزن يوم شغل واحد لكل سجل
+from .models import Day, RenewalPayment, RENEWAL_TYPES  # استيراد نموذج Day من نفس الباكدج: جدول قاعدة البيانات الذي يخزن يوم شغل واحد لكل سجل
 
 class DayForm(forms.Form):  # تعريف نموذج الإدخال DayForm: يمثل حقول صفحة إدخال/تعديل يوم الشغل (ليس جدول قاعدة بيانات)
     date = forms.DateField(label="التاريخ", widget=forms.DateInput(attrs={"type": "date"}))  # حقل التاريخ: عنوانه "التاريخ"، ويظهر في الصفحة كمنتقي تاريخ HTML5 من نوع date
@@ -16,6 +16,10 @@ class DayForm(forms.Form):  # تعريف نموذج الإدخال DayForm: يم
     bonus = forms.FloatField(label="البونس", min_value=0, required=False)  # حقل البونس: قيمة عشرية لا تقل عن 0 وغير إلزامي (يمكن تركه فارغًا)
     extra = forms.FloatField(label="زيادة المسافة", min_value=0, required=False)  # حقل زيادة المسافة (extra): قيمة عشرية لا تقل عن 0 وغير إلزامي (يمكن تركه فارغًا)
 
+class RenewalPaymentForm(forms.Form):  # نموذج إدخال دفعة تجديد يدوية: يضيفها الكابتن عند تجديد أي مستند للسيارة
+    date = forms.DateField(label="التاريخ", widget=forms.DateInput(attrs={"type": "date"}))  # تاريخ الدفع
+    doc_type = forms.ChoiceField(label="نوع التجديد", choices=RENEWAL_TYPES)  # نوع المستند: تأمين / شرطة / بطاقة تشغيل
+    amount = forms.FloatField(label="المبلغ (ريال)", min_value=0)  # المبلغ المدفوع يدوياً
 def rows():  # تعريف دالة rows: تجهز كل أيام الشغل من قاعدة البيانات محسوبة وجاهزة للعرض أو التصدير
     data = [calc.row(d) for d in Day.objects.order_by("date")]  # نجلب كل سجلات Day مرتبة بالتاريخ تصاعديًا، ونحول كل يوم بسطر calc.row إلى سجل حسابي (كم/لترات/صافي...)
     collected = 0  # عداد تجميع مبلغ التجديد حتى الآن أثناء اللف على الأيام (يبدأ بصفر)
@@ -24,33 +28,46 @@ def rows():  # تعريف دالة rows: تجهز كل أيام الشغل من 
         r["remaining_goal"] = round(max(0, calc.RENEWAL_GOAL - collected), 3)  # المتبقي على هدف التجديد بعد هذا اليوم = الهدف الكلي 120 - المجمّع التراكمي لحد اليوم (بحد أدنى 0 ومقرب لـ3 علامات)
     return data  # نرجع القائمة كلها مع إضافة حقل المتبقي على الهدف لكل سجل
 
-def index(request):  # تعريف الصفحة الرئيسية: تستقبل طلب الزائر (request) وتعرض الجدول والنموذج أو تحفظ يومًا جديدًا
+def index(request):  # تعريف الصفحة الرئيسية: تستقبل طلب الزائر (request) وتعرض الجدول والنموذج أو تحفظ يومًا / دفعة تجديد
     today = timezone.localdate()  # تاريخ اليوم الحالي (بدون وقت) حسب المنطقة الزمنية للسيرفر
-    form = DayForm(request.POST or None, initial={"date": today})  # نجهز النموذج: لو الطلب POST نملأه ببيانات المستخدم، ولو GET نعرض نموذجًا فارغًا وقيمة التاريخ الافتراضية هي اليوم
-    if request.method == "POST" and form.is_valid():  # لو الطلب إرسال POST والنموذج سليم بعد التأكد من القواعد (النطاقات والأرقام)
-        v = form.cleaned_data  # نأخذ البيانات النظيفة والمتحقق منها من النموذج (تحويل النصوص لأنواع صحيحة)
-        old = v["date"] < calc.NO_BONUS_FROM  # هل التاريخ قبل 13-12-2026؟ (الفترة القديمة التي كان فيها البونص والزيادة مسموحين)
-        Day.objects.update_or_create(date=v["date"], defaults=dict(  # الحفظ أو التحديث: ابحث عن يوم بنفس التاريخ؛ لو موجود حدّثه، ولو غير موجود أنشئ سجلًا جديدًا
-            hours=v["hours"], orders=v["orders"],  # القيم المحفوظة: ساعات العمل وعدد الطلبات من النموذج
-            bonus=(v["bonus"] or 0) if old else 0, extra=(v["extra"] or 0) if old else 0))  # البونس والزيادة: لو التاريخ قديم نأخذ القيمة المدخلة أو 0 لو فارغة، ولو التاريخ حديث نفرضهما 0
-        return redirect("/")  # بعد الحفظ نعيد توجيه المتصفح لصفحة الرابط الرئيسي "/" لتحديث العرض (تفادي إعادة الإرسال عند التحديث)
+    day_form = DayForm(request.POST or None, initial={"date": today})  # نموذج يوم الشغل
+    renew_form = RenewalPaymentForm(request.POST or None)  # نموذج دفعة التجديد اليدوية
+    if request.method == "POST":  # طلب إرسال: إما يوم شغ ل جديد أو دفعة تجديد يدوية
+        if "doc_type" in request.POST and renew_form.is_valid():  # دفعة تجديد يدوية: يتغير الدخل/المجمّع عند إضافتها
+            v = renew_form.cleaned_data  # البيانات النظيفة للدفعة اليدوية
+            RenewalPayment.objects.create(date=v["date"], doc_type=v["doc_type"], amount=v["amount"] or 0)  # حفظ الدفعة في قاعدة البيانات
+            return redirect("/")  # إعادة التوجيه لتحديث العرض
+        elif day_form.is_valid():  # يوم شغ ل جديد/معدل
+            v = day_form.cleaned_data  # البيانات النظيفة والمتحقق منها من النموذج (تحويل النصوص لأنواع صحيحة)
+            old = v["date"] < calc.NO_BONUS_FROM  # هل التاريخ قبل 13-12-2026؟ (الفترة القديمة التي كان فيها البونص والزيادة مسموحين)
+            Day.objects.update_or_create(date=v["date"], defaults=dict(  # الحفظ أو التحديث: ابحث عن يوم بنفس التاريخ؛ لو موجود حدّثه، ولو غير موجود أنشئ سجلًا جديدًا
+                hours=v["hours"], orders=v["orders"],  # القيم المحفوظة: ساعات العمل وعدد الطلبات من النموذج
+                bonus=(v["bonus"] or 0) if old else 0, extra=(v["extra"] or 0) if old else 0))  # البونس والزيادة: لو التاريخ قديم نأخذ القيمة المدخلة أو 0 لو فارغة، ولو التاريخ حديث نفرضهما 0
+            return redirect("/")  # بعد الحفظ نعيد توجيه المتصفح لصفحة الرابط الرئيسي "/" لتحديث العرض (تفادي إعادة الإرسال عند التحديث)
     data = rows()  # في حالة GET (عرض فقط): نجلب كل الأيام المحسوبة من دالة rows
     stages_data = calc.renewal_stages(data, today)  # مراحل التجديد المحسوبة مرة واحدة: تُستخدم لجدول المراحل ولتوزيع مبلغ كل مرحلة على راتب فترة تمويلها
     funding_by_period = {calc.period(s["funding"][0]): s for s in stages_data}  # خريطة: مفتاح فترة الدفع ← مرحلة التجديد المموّلة من راتبها (التأمين مثلًا من فترة 1-10)
+    payments = list(RenewalPayment.objects.order_by("-date", "-id"))  # كل دفعات التجديد اليدوية المسجلة (الأحدث أولاً)
+    type_summary = calc.renewal_type_summary(payments, today)  # تفاصيل المتبقي لكل نوع بنوعه مع المجموع في النهاية
     months = []  # قائمة الشهور التي ستعرض في الصفحة (تبدأ فارغة وسنملؤها)
     for (y, m), items in groupby(data, key=lambda r: (r["date"].year, r["date"].month)):  # نجمع السجلات حسب (السنة، الشهر)؛ y=السنة و m=الشهر، و items كل أيام ذلك الشهر
         items = list(items)  # groupby يعطي مجمّعًا مؤقتًا (iterator) فنحوّله لقائمة فعلية لاستخدامه أكثر من مرة
         periods = [(list(g), k) for k, g in groupby(items, key=lambda r: calc.period(r["date"]))]  # داخل الشهر، نقسم الأيام لفترات دفع (1-10، 11-20، 21-آخر الشهر) ونخزن (سجلات الفترة، مفتاحها)
         months.append(dict(label=f"{m}-{y}", total=calc.total(items),  # عنوان الشهر بصيغة شهر-سنة وإجمالي كل حقول الشهر من calc.total
                            periods=[dict(rows=g, pay=calc.payout(g, k), remaining=g[-1]["remaining_goal"] if g else calc.RENEWAL_GOAL, funding=funding_by_period.get(k)) for g, k in periods]))  # لكل فترة: سجلاتها + حساب كشف الدفع + المتبقي على هدف التجديد عند آخر يوم في الفترة + مرحلة التجديد المموّلة من راتبها إن وجدت (لتوزيع دخلها عليها)
-    return render(request, "index.html", dict(form=form, months=months,  # نعرض قالب index.html مع بيانات: النموذج، والشهور مقسمة لفترات
+    return render(request, "index.html", dict(form=day_form, renew_form=renew_form, months=months,  # نعرض قالب index.html مع بيانات: النموذجين، والشهور مقسمة لفترات
                   all=calc.total(data), goal=calc.renewal_goal(data, today), stages=stages_data,  # إجمالي الكل، ملخص هدف التجديد (مع النسبة والأيام للمهلة بتاريخ اليوم)، ومراحل التجديد المحسوبة مسبقًا
-                  need=calc.needed_hours(data, today)))  # الساعات/الطلبات اليومية المطلوبة لإكمال هدف التجديد، تُمرر كلها للقالب
+                  need=calc.needed_hours(data, today), payments=payments, type_summary=type_summary))  # دفعات التجديد اليدوية وتفاصيل المتبقي لكل نوع مع المجموع
 
 @require_POST  # ديكوريتر: يمنع فتح دالة الحذف إلا بطلب POST (لأمان الحذف وحمايته من الروابط العشوائية)
 def delete(request, day):  # دالة حذف يوم واحد: day هو التاريخ القادم من الرابط كنص مثل 2026-12-01
     Day.objects.filter(date=date.fromisoformat(day)).delete()  # نحول النص لتاريخ حقيقي (fromisoformat)، نفلتر سجل Day بهذا التاريخ، ثم نحذفه من قاعدة البيانات
     return redirect("/")  # بعد الحذف نرجع للصفحة الرئيسية لعرض البيانات المحدثة
+
+@require_POST  # مزخرف يجبر الدالة على استقبال طلب POST فقط
+def delete_renewal(request, pk):  # حذف دفعة تجديد يدوية حسب المعرف הראשي
+    RenewalPayment.objects.filter(pk=pk).delete()  # حذف سجل الدفعة اليدوية بالمعرف
+    return redirect("/")  # الرجوع للصفحة الرئيسية بعد الحذف
 
 def excel(request):  # دالة تصدير إكسل: تستقبل الطلب وتنشئ ملف Excel جاهزًا للتنزيل يحتوي 3 أوراق (الأيام، الرواتب، هدف التجديد)
     wb = Workbook()  # إنشاء مصنف Excel جديد فارغ في الذاكرة

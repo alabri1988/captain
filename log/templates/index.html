@@ -54,11 +54,33 @@
     <form method="post">
         {% csrf_token %}
         {{ form.as_p }}
-        <button>حفظ</button>
+        <button>حفظ يوم شغل</button>
+    </form>
+
+    <form method="post">
+        {% csrf_token %}
+        {{ renew_form.as_p }}
+        <button>إضافة دفعة تجديد يدوية</button>
     </form>
 
     <div class="goal">
-        <b>هدف تجديد السيارة: {{ goal.goal }} ريال ({{ goal.parts|join:" + " }})</b><br>
+        <b>تفصيل المتبقي لكل نوع بنوعه (دفعات تجديد يدوية):</b><br>
+        {% for t in type_summary %}
+            {% if t.type == "total" %}
+                <b>{{ t.label }}: المطلوب {{ t.amount|floatformat:0 }} ، المجمّع {{ t.collected|floatformat:1 }} ، المتبقي {{ t.left|floatformat:1 }} ({{ t.remaining_pct|floatformat:1 }}%)</b>
+            {% else %}
+                {{ t.label }}: المطلوب {{ t.amount|floatformat:0 }} ، المجمّع {{ t.collected|floatformat:1 }} ، المتبقي {{ t.left|floatformat:1 }}
+                {% if t.days is not None %} — المدة المتبقية لانتهاء المستند: <b>{{ t.days }} يوماً</b> (تنتهي {{ t.expiry|date:"d/m/Y" }}){% endif %}
+                {% if t.done %} — ✅ تم جمعها{% endif %}<br>
+            {% endif %}
+        {% endfor %}
+        {% if not type_summary %}
+            لا توجد دفعات تجديد يدوية مسجلة بعد.
+        {% endif %}
+    </div>
+
+    <div class="goal">
+        <b>هدف تجديد السيارة (التجميع التلقائي 1.9 ريال/يوم): {{ goal.goal }} ريال ({{ goal.parts|join:" + " }})</b><br>
         المجمّع من الجدول حتى الآن: {{ goal.collected|floatformat:1 }} ريال
         (1.9 ريال عن كل يوم عمل من 1/12/2026 إلى 10/2/2027) —
         <b>المتبقي للوصول للمبلغ الكامل: {{ goal.left|floatformat:1 }} ريال
@@ -74,6 +96,32 @@
         ثم بطاقة التشغيل 15 من فترة 21-31 ديسمبر التي تنزل 13/1/2027 وتُجدَّد من 1 إلى 10 فبراير.
         السيارة تنتهي 31/1/2027 وبطاقة التشغيل 10/2/2027، والتجديد قبل الانتهاء ممكن.
     </div>
+
+    {% if payments %}
+    <div class="wrap">
+        <table>
+            <tr>
+                <th>التاريخ</th>
+                <th>نوع التجديد</th>
+                <th>المبلغ (ريال)</th>
+                <th></th>
+            </tr>
+            {% for p in payments %}
+            <tr>
+                <td>{{ p.date|date:"d/m/Y" }}</td>
+                <td>{{ p.get_doc_type_display }}</td>
+                <td>{{ p.amount|floatformat:2 }}</td>
+                <td>
+                    <form method="post" action="/delete_renewal/{{ p.pk }}/" onsubmit="return confirm('حذف الدفعة؟')">
+                        {% csrf_token %}
+                        <button>حذف</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+    {% endif %}
 
     <p>
         <a href="/excel/">تصدير Excel</a>
