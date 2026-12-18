@@ -115,6 +115,10 @@
             <td>{{ s.orders }}</td>
         </tr>
         <tr>
+            <td>كم</td>
+            <td>{{ s.km|floatformat:0 }}</td>
+        </tr>
+        <tr>
             <td>الدخل</td>
             <td>{{ s.income|floatformat:3 }}</td>
         </tr>
@@ -145,6 +149,7 @@
     <p>
         <b>مجموع الشهر: الساعات {{ month.total.hours|floatformat:1 }} ،
         الطلبات {{ month.total.orders }} ،
+        الكم {{ month.total.km|floatformat:0 }} ،
         الدخل {{ month.total.income|floatformat:3 }} ،
         البترول {{ month.total.fuel|floatformat:3 }} ،
         الصافي {{ month.total.net|floatformat:3 }}</b>
