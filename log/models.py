@@ -19,8 +19,6 @@ class Day(models.Model):  # تعريف نموذج Day (جدول اسمه days ت
     date = models.DateField(primary_key=True)  # تاريخ اليوم: نوعه تاريخ (يوم/شهر/سنة) وهو المفتاح الأساسي، يعني لا يمكن تكرار نفس التاريخ مرتين
     hours = models.FloatField()  # ساعات الشغل في اليوم: رقم عشري (مثل 8.5 ساعة)، بدون قيمة افتراضية فيجب إدخالها دائمًا
     orders = models.PositiveIntegerField()  # عدد الطلبات في اليوم: عدد صحيح موجب فقط (0 أو أكثر)، لا يقبل العشري ولا السالب
-    bonus = models.FloatField(default=0)  # البونص/الحوافز في اليوم: رقم عشري، قيمته الافتراضية 0 لو لم يُدخل
-    extra = models.FloatField(default=0)  # إيراد إضافي خارج الطلبات والبونص في اليوم: رقم عشري، قيمته الافتراضية 0 لو لم يُدخل
 
 class RenewalPayment(models.Model):  # سجل دفعة تجديد يدوية يضيفها الكابتن عند تجديد أي مستند للسيارة
     date = models.DateField()  # تاريخ الدفع

@@ -8,7 +8,6 @@ from calendar import monthrange  # مكتبة التقويم: تعطينا عد�
 from datetime import date, timedelta  # date = تاريخ، و timedelta = مدة زمنية (نضيف بها أيام على تاريخ)
 
 PRICE, KMH, L100, FUEL = 1.3, 25, 8.5, 0.229  # ثوابت الحساب: سعر الطلب=1.3، سرعة الساعة 25 كم، استهلاك العربية 8.5 لتر/100كم، سعر اللتر=0.229
-NO_BONUS_FROM = date(2026, 12, 13)  # تاريخ من 13-12-2026 لا يوجد Bonus / حوافز إضافية (معرّف هنا للاستخدام في باقي المشروع)
 CAR_EXPIRY, OPERATING_EXPIRY = date(2027, 1, 31), date(2027, 2, 10)  # تاريخ انتهاء العربية (رخصة السيارة) 31-1-2027، وتاريخ انتهاء بطاقة التشغيل 10-2-2027
 REN_FROM, REN_TO, REN = date(2026, 12, 1), OPERATING_EXPIRY, 1.9  # فترة خصم التجديد: تبدأ 1-12-2026 وتنتهي عند انتهاء التشغيل، وقيمة الخصم اليومي للتجديد = 1.9
 RENEWAL_STAGES = [  # قائمة مراحل/أقساط التجديد المطلوب تجميعها بالترتيب
@@ -19,16 +18,16 @@ RENEWAL_STAGES = [  # قائمة مراحل/أقساط التجديد المطل
 RENEWAL_PARTS = [s["amount"] for s in RENEWAL_STAGES]  # نأخذ مبالغ المراحل فقط: [65, 40, 15]
 RENEWAL_GOAL = sum(RENEWAL_PARTS)  # الهدف الكلي للتجديد = مجموع المبالغ = 65+40+15 = 120
 SHIP_FROM, SHIP = date(2026, 12, 14), 12  # الشحن/الاشتراك: يبدأ من 14-12-2026 وقيمته 12 (ويتكرر كل 28 يوم)
-KEYS = ["hours", "orders", "km", "liters", "fuel", "income", "net", "renewal", "bonus", "extra"]  # أسماء الأعمدة/الحقول اللي هنجمعها في الإجمالي
+KEYS = ["hours", "orders", "km", "liters", "fuel", "income", "net", "renewal"]  # أسماء الأعمدة/الحقول اللي هنجمعها في الإجمالي
 
 def row(d):  # تعريف دالة row: بتحول بيانات يوم واحد (d) إلى سجل حسابي كامل عن اليوم
     km = d.hours * KMH  # الكيلومترات اليوم = ساعات الشغل × 25 كم/ساعة
     liters = km * L100 / 100  # اللترات المستهلكة = الكيلومترات × 8.5 ÷ 100
     fuel = round(liters * FUEL, 3)  # تكلفة البنزين = اللترات × 0.229، مع التقريب لـ 3 علامات عشرية
-    income = round(d.orders * PRICE + d.bonus + d.extra, 3)  # الدخل = عدد الطلبات × 1.3 + البونص + الإكسترا، مقربًا لـ 3 علامات
+    income = round(d.orders * PRICE, 3)  # الدخل = عدد الطلبات × 1.3، مقربًا لـ 3 علامات
     return dict(date=d.date, hours=d.hours, orders=d.orders, km=km, liters=round(liters, 3),  # نرجع سجل اليوم: التاريخ، الساعات، الطلبات، الكيلومترات، واللترات مقربة
                 fuel=fuel, income=income, net=round(income - fuel, 3),  # تكلفة البنزين، الدخل، والصافي = الدخل - البنزين
-                renewal=REN if REN_FROM <= d.date <= REN_TO else 0, bonus=d.bonus, extra=d.extra)  # خصم التجديد 1.9 اليوم لو التاريخ داخل فترة التجديد وإلا 0، مع البونص والإكسترا كما هما
+                renewal=REN if REN_FROM <= d.date <= REN_TO else 0)  # خصم التجديد 1.9 اليوم لو التاريخ داخل فترة التجديد وإلا 0
 
 def total(rows):  # تعريف دالة total: تجمع كل الأdays/السجلات في إجمالي واحد
     return {k: round(sum(r[k] for r in rows), 3) for k in KEYS}  # لكل حقل في KEYS، نجمع قيمته من كل السجلات ونقرّب المجموع لـ 3 علامات عشرية
