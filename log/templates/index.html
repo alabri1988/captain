@@ -319,7 +319,6 @@
                         <th>البترول</th>
                         <th>الدخل</th>
                         <th>الصافي</th>
-                        <th>المتبقي للتجديد</th>
                         <th></th>
                     </tr>
                     {% for r in p.rows %}
@@ -331,7 +330,6 @@
                         <td>{{ r.fuel|floatformat:3 }}</td>
                         <td>{{ r.income|floatformat:3 }}</td>
                         <td>{{ r.net|floatformat:3 }}</td>
-                        <td>{{ r.remaining_goal|floatformat:1 }}</td>
                         <td>
                             <form method="post" action="/delete/{{ r.date|date:'Y-m-d' }}/" onsubmit="return confirm('حذف؟')">
                                 {% csrf_token %}
