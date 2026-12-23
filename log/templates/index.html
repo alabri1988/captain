@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>دليل كابتن التوصيل</title>
+    <style>
+        :root {
+            --navy: #12303a;
+            --teal: #0f766e;
+            --amber: #f2a81d;
+            --ink: #0f2a33;
+        }
+        * { box-sizing: border-box; }
+        html, body { min-height: 100%; }
+        body {
+            margin: 0;
+            font: 16px/1.7 "Segoe UI", Tahoma, system-ui, sans-serif;
+            color: #eaf6f8;
+            background: #0b2b33;
+        }
+
+        /* خلفية متحركة */
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            background: linear-gradient(-45deg, #0b2b33, #12506b, #0f766e, #1b6b5a, #0b2b33);
+            background-size: 400% 400%;
+            animation: bgshift 18s ease infinite;
+        }
+        @keyframes bgshift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .bg .blob {
+            position: absolute;
+            border-radius: 50%;
+            opacity: .55;
+            animation: float 22s ease-in-out infinite;
+        }
+        .bg .b1 { width: 300px; height: 300px; background: #f2a81d; top: -90px; right: -90px; }
+        .bg .b2 { width: 230px; height: 230px; background: #22b8a0; bottom: -110px; left: -90px; animation-delay: -6s; }
+        .bg .b3 { width: 160px; height: 160px; background: #ff8fab; top: 38%; left: 8%; animation-delay: -11s; }
+        .bg .b4 { width: 130px; height: 130px; background: #7cc6ff; bottom: 18%; right: 18%; animation-delay: -16s; }
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(-40px, 40px) scale(1.15); }
+            100% { transform: translate(0, 0) scale(1); }
+        }
+
+        .wrap-inner {
+            max-width: 1000px;
+            margin: 24px auto;
+            padding: 0 16px 40px;
+        }
+
+        header.hero {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
+            background: rgba(255, 255, 255, .12);
+            border: 1px solid rgba(255, 255, 255, .28);
+            border-radius: 18px;
+            padding: 18px 22px;
+            margin: 8px 0 20px;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, .22);
+        }
+        header.hero .hero-text { flex: 1 1 260px; }
+        h1 {
+            margin: 0;
+            font-size: 1.9rem;
+            color: #fff;
+            text-shadow: 0 2px 12px rgba(0, 0, 0, .35);
+        }
+        header.hero p { margin: 6px 0 0; opacity: .92; }
+        .hero-img {
+            width: 112px;
+            height: 112px;
+            flex: 0 0 auto;
+            animation: bob 3.2s ease-in-out infinite;
+            filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .3));
+        }
+        @keyframes bob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-9px); }
+        }
+
+        .card {
+            background: rgba(255, 255, 255, .97);
+            color: var(--ink);
+            border-radius: 16px;
+            padding: 16px 18px;
+            margin: 16px 0;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, .2);
+        }
+
+        form.day-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: flex-end;
+        }
+        form.day-form p {
+            margin: 0;
+            flex: 1 1 150px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        form.day-form label { font-weight: 700; font-size: .9rem; }
+        form.day-form input[type=hidden] { display: none; }
+        form.day-form input[type=date],
+        form.day-form input[type=number],
+        form.day-form input[type=text] {
+            font: inherit;
+            padding: 9px 11px;
+            border: 1px solid #b9ccd1;
+            border-radius: 10px;
+            background: #fff;
+            color: var(--ink);
+            width: 100%;
+        }
+        form.day-form input:focus {
+            outline: 2px solid #22b8a0;
+            border-color: #22b8a0;
+        }
+        form.day-form button {
+            flex: 0 0 auto;
+            font: inherit;
+            cursor: pointer;
+            border: 0;
+            border-radius: 10px;
+            padding: 11px 20px;
+            background: linear-gradient(135deg, #0f766e, #12796b);
+            color: #fff;
+            font-weight: 700;
+            box-shadow: 0 6px 16px rgba(15, 118, 110, .4);
+            transition: transform .12s ease, box-shadow .12s ease;
+        }
+        form.day-form button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 22px rgba(15, 118, 110, .5);
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            margin: 18px 0 6px;
+            flex-wrap: wrap;
+        }
+        .actions a,
+        .actions button {
+            text-decoration: none;
+            display: inline-block;
+            font: inherit;
+            cursor: pointer;
+            border: 0;
+            border-radius: 10px;
+            padding: 10px 18px;
+            background: linear-gradient(135deg, #12506b, #1b6b5a);
+            color: #fff;
+            font-weight: 700;
+            box-shadow: 0 6px 16px rgba(18, 80, 107, .4);
+            transition: transform .12s ease, box-shadow .12s ease;
+        }
+        .actions a:hover,
+        .actions button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 22px rgba(18, 80, 107, .55);
+        }
+
+        h2.month {
+            color: #fff;
+            margin: 30px 0 6px;
+            font-size: 1.35rem;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, .4);
+        }
+
+        .tablewrap {
+            overflow-x: auto;
+            margin: 10px 0 4px;
+        }
+        table {
+            border-collapse: separate;
+            border-spacing: 0;
+            width: 100%;
+            background: #fff;
+            color: var(--ink);
+            border-radius: 12px;
+            overflow: hidden;
+            white-space: nowrap;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, .14);
+        }
+        th, td {
+            padding: 9px 12px;
+            text-align: center;
+            border-bottom: 1px solid #e2ebed;
+        }
+        thead th {
+            background: linear-gradient(135deg, #12506b, #0f766e);
+            color: #fff;
+            font-weight: 700;
+        }
+        tbody tr:nth-child(even) { background: #f3f9fa; }
+        tbody tr:hover { background: #e2f1ed; }
+        tbody tr:last-child td { border-bottom: 0; }
+
+        table.sum { margin: 12px 0 0; background: #fff7e6; }
+        table.sum thead th { background: linear-gradient(135deg, #d98b0f, #f2a81d); color: #2a1a00; }
+        table.sum td:first-child {
+            font-weight: 700;
+            text-align: right;
+            background: #fdf0d8;
+        }
+        table.sum tbody tr:nth-child(even) { background: #fffdf6; }
+        table.sum tbody tr:hover { background: #fbeed2; }
+
+        table td form { display: inline; margin: 0; }
+        table td form button {
+            font: inherit;
+            cursor: pointer;
+            border: 0;
+            border-radius: 8px;
+            padding: 5px 11px;
+            font-size: .85rem;
+            background: linear-gradient(135deg, #d64545, #b53333);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(214, 69, 69, .35);
+        }
+        table td form button:hover { filter: brightness(1.06); }
+
+        .month-total {
+            margin: 10px 2px 28px;
+            font-weight: 700;
+            color: #0b2b33;
+            background: rgba(255, 255, 255, .94);
+            padding: 12px 16px;
+            border-radius: 12px;
+            display: inline-block;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, .16);
+        }
+
+        h3.total {
+            color: #fff;
+            text-align: center;
+            margin: 30px 0 0;
+            font-size: 1.2rem;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, .4);
+        }
+
+        @media print {
+            .bg { display: none; }
+            body { background: #fff; color: #000; }
+            .wrap-inner { margin: 0; padding: 0; max-width: none; }
+            .card, .month-total, table { box-shadow: none; background: #fff; color: #000; }
+            table { border: 1px solid #999; }
+            thead th { background: #eee !important; color: #000 !important; }
+            table.sum td:first-child { background: #f4f4f4 !important; }
+            form, button, .actions a, .actions button { display: none !important; }
+            table td form { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg" aria-hidden="true">
+        <div class="blob b1"></div>
+        <div class="blob b2"></div>
+        <div class="blob b3"></div>
+        <div class="blob b4"></div>
+    </div>
+
+    <div class="wrap-inner">
+        <header class="hero">
+            <div class="hero-text">
+                <h1>دليل كابتن التوصيل</h1>
+                <p>سجل شغل وراتبك وتجديد السيارة — كل الأيام والفترات في مكان واحد.</p>
+            </div>
+            <svg class="hero-img" viewBox="0 0 120 120" role="img" aria-label="توصيل طعام">
+                <circle cx="60" cy="62" r="52" fill="rgba(255,255,255,.18)"/>
+                <path d="M50 48 v-8 a10 10 0 0 1 20 0 v8" fill="none" stroke="#b5760a" stroke-width="4" stroke-linecap="round"/>
+                <path d="M38 48 h44 v38 a8 8 0 0 1 -8 8 h-28 a8 8 0 0 1 -8 -8 z" fill="#f2a81d" stroke="#b5760a" stroke-width="3"/>
+                <rect x="48" y="62" width="24" height="18" rx="3" fill="#fff" stroke="#b5760a" stroke-width="2"/>
+                <path d="M50 67 h20 M50 71 h20" stroke="#b5760a" stroke-width="2"/>
+                <path d="M76 58 h14 M76 68 h14" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+                <circle cx="88" cy="40" r="4" fill="#7cc6ff"/>
+                <circle cx="34" cy="84" r="3" fill="#22b8a0"/>
+            </svg>
+        </header>
+
+        <div class="card">
+            <form class="day-form" method="post">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button>حفظ يوم شغل</button>
+            </form>
+        </div>
+
+        <div class="actions">
+            <a href="/excel/">تصدير Excel</a>
+            <button type="button" onclick="print()">طباعة / PDF</button>
+        </div>
+
+        {% for month in months %}
+        <h2 class="month">شهر {{ month.label }}</h2>
+
+        {% for p in month.periods %}
+        <div class="card">
+            <div class="tablewrap">
+                <table>
+                    <tr>
+                        <th>التاريخ</th>
+                        <th>الساعات</th>
+                        <th>الطلبات</th>
+                        <th>التفاصيل</th>
+                        <th>كم</th>
+                        <th>البترول</th>
+                        <th>الدخل</th>
+                        <th>الصافي</th>
+                        <th>المتوسط في الساعة</th>
+                        <th></th>
+                    </tr>
+                    {% for r in p.rows %}
+                    <tr>
+                        <td>{{ r.date|date:"d/m/Y" }}</td>
+                        <td>{{ r.hours }}</td>
+                        <td>{{ r.orders }}</td>
+                        <td>{{ r.details_display }}</td>
+                        <td>{{ r.km|floatformat:0 }}</td>
+                        <td>{{ r.fuel|floatformat:3 }} ريال</td>
+                        <td>{{ r.income|floatformat:3 }} ريال</td>
+                        <td>{{ r.net|floatformat:3 }} ريال</td>
+                        <td>{{ r.per_hour|floatformat:3 }} ريال/ساعة</td>
+                        <td>
+                            <form method="post" action="/delete/{{ r.date|date:'Y-m-d' }}/" onsubmit="return confirm('حذف؟')">
+                                {% csrf_token %}
+                                <button>حذف</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </table>
+            </div>
+
+            {% with s=p.pay %}
+            <table class="sum">
+                <tr>
+                    <th>راتب {{ s.pay|date:"d/m/Y" }}</th>
+                    <th>أيام {{ s.label }}</th>
+                </tr>
+                <tr>
+                    <td>الساعات</td>
+                    <td>{{ s.hours|floatformat:1 }}</td>
+                </tr>
+                <tr>
+                    <td>الطلبات</td>
+                    <td>{{ s.orders }}</td>
+                </tr>
+                <tr>
+                    <td>كم</td>
+                    <td>{{ s.km|floatformat:0 }}</td>
+                </tr>
+                <tr>
+                    <td>الدخل</td>
+                    <td>{{ s.income|floatformat:3 }} ريال</td>
+                </tr>
+                <tr>
+                    <td>بطاقة البترول</td>
+                    <td>{{ s.card }} ريال</td>
+                </tr>
+                <tr>
+                    <td>الشحن</td>
+                    <td>{{ s.ship }} ريال</td>
+                </tr>
+                <tr>
+                    <td>المتبقي</td>
+                    <td>{{ s.left|floatformat:3 }} ريال</td>
+                </tr>
+                <tr>
+                    <td>الحساب الأول</td>
+                    <td>{{ s.first|floatformat:1 }} ريال</td>
+                </tr>
+                <tr>
+                    <td>الحساب الثاني</td>
+                    <td>{{ s.second|floatformat:1 }} ريال</td>
+                </tr>
+            </table>
+            {% endwith %}
+        </div>
+        {% endfor %}
+
+        <div class="month-total">
+            <b>مجموع الشهر: الساعات {{ month.total.hours|floatformat:1 }} ،
+            الطلبات {{ month.total.orders }} ،
+            الكم {{ month.total.km|floatformat:0 }} ،
+            الدخل {{ month.total.income|floatformat:3 }} ريال ،
+            البترول {{ month.total.fuel|floatformat:3 }} ريال ،
+            الصافي {{ month.total.net|floatformat:3 }} ريال</b>
+        </div>
+        {% endfor %}
+
+        <h3 class="total">المجموع الكلي: الدخل {{ all.income|floatformat:3 }} ريال ، الصافي {{ all.net|floatformat:3 }} ريال</h3>
+    </div>
+</body>
+</html>
