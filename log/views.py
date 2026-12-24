@@ -32,7 +32,13 @@ def index(request):  # تعريف الصفحة الرئيسية: تستقبل ط
             Day.objects.update_or_create(date=v["date"], defaults=dict(  # الحفظ أو التحديث: ابحث عن يوم بنفس التاريخ؛ لو موجود حدّثه، ولو غير موجود أنشئ سجلًا جديدًا
                 hours=v["hours"], orders=v["orders"], details=v.get("details", "")))  # القيم المحفوظة: ساعات العمل وعدد الطلبات والتفاصيل من النموذج
             return redirect("/")  # بعد الحفظ نعيد توجيه المتصفح لصفحة الرابط الرئيسي "/" لتحديث العرض (تفادي إعادة الإرسال عند التحديث)
+    year = request.GET.get("year")  # سنة الفلترة (اختيارية) من رابط GET
+    month = request.GET.get("month")  # شهر الفلترة (اختيارية) من رابط GET
     data = rows()  # في حالة GET (عرض فقط): نجلب كل الأيام المحسوبة من دالة rows
+    if year:  # إذا تم تحديد سنة: نفلتر السجلات لتلك السنة
+        data = [r for r in data if r["date"].year == int(year)]
+    if month:  # إذا تم تحديد شهر: نفلتر السجلات لذلك الشهر
+        data = [r for r in data if r["date"].month == int(month)]
     stages_data = calc.renewal_stages(data, today)  # مراحل التجديد المحسوبة مرة واحدة: تُستخدم لجدول المراحل ولتوزيع مبلغ كل مرحلة على راتب فترة تمويلها
     funding_by_period = {calc.period(s["funding"][0]): s for s in stages_data}  # خريطة: مفتاح فترة الدفع ← مرحلة التجديد المموّلة من راتبها (التأمين مثلًا من فترة 1-10)
     months = []  # قائمة الشهور التي ستعرض في الصفحة (تبدأ فارغة وسنملؤها)
@@ -41,9 +47,11 @@ def index(request):  # تعريف الصفحة الرئيسية: تستقبل ط
         periods = [(list(g), k) for k, g in groupby(items, key=lambda r: calc.period(r["date"]))]  # داخل الشهر، نقسم الأيام لفترات دفع (1-10، 11-20، 21-آخر الشهر) ونخزن (سجلات الفترة، مفتاحها)
         months.append(dict(label=f"{m}-{y}", total=calc.total(items),  # عنوان الشهر بصيغة شهر-سنة وإجمالي كل حقول الشهر من calc.total
                            periods=[dict(rows=g, pay=calc.payout(g, k), remaining=g[-1]["remaining_goal"] if g else calc.RENEWAL_GOAL, funding=funding_by_period.get(k)) for g, k in periods]))  # لكل فترة: سجلاتها + حساب كشف الدفع + المتبقي على هدف التجديد عند آخر يوم في الفترة + مرحلة التجديد المموّلة من راتبها إن وجدت (لتوزيع دخلها عليها)
+    years = sorted({d.date.year for d in Day.objects.all()})  # قائمة السنوات المتوفرة في قاعدة البيانات (للقوائم المنسدلة)
     return render(request, "index.html", dict(form=day_form, months=months,  # نعرض قالب index.html مع بيانات: النموذج، والشهور مقسمة لفترات
                   all=calc.total(data), goal=calc.renewal_goal(data, today), stages=stages_data,  # إجمالي الكل، ملخص هدف التجديد (مع النسبة والأيام للمهلة بتاريخ اليوم)، ومراحل التجديد المحسوبة مسبقًا
-                  need=calc.needed_hours(data, today)))  # الحاجة اليومية لإنهاء هدف التجديد
+                  need=calc.needed_hours(data, today), years=years,  # الحاجة اليومية لإنهاء هدف التجديد وقائمة السنوات
+                  selected_year=year or "", selected_month=month or "", months_list=range(1,13)))  # القيم المحددة حاليًا للحفاظ على اختيار المستخدم وقائمة الشهور
 
 @require_POST  # ديكوريتر: يمنع فتح دالة الحذف إلا بطلب POST (لأمان الحذف وحمايته من الروابط العشوائية)
 def delete(request, day):  # دالة حذف يوم واحد: day هو التاريخ القادم من الرابط كنص مثل 2026-12-01

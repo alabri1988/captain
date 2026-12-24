@@ -299,9 +299,26 @@
             </form>
         </div>
 
-        <div class="actions">
-            <a href="/excel/">تصدير Excel</a>
-            <button type="button" onclick="print()">طباعة / PDF</button>
+        <div class="card">
+            <form method="get" class="day-form">
+                <label>السنة
+                    <select name="year">
+                        <option value="">الكل</option>
+                        {% for y in years %}
+                        <option value="{{ y }}" {% if selected_year == y|stringformat:"s" %}selected{% endif %}>{{ y }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label>الشهر
+                    <select name="month">
+                        <option value="">الكل</option>
+                        {% for m in months_list %}
+                        <option value="{{ m }}" {% if selected_month == m|stringformat:"s" %}selected{% endif %}>{{ m }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <button type="submit">فلترة</button>
+            </form>
         </div>
 
         {% for month in months %}
