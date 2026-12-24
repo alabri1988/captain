@@ -45,8 +45,13 @@ def index(request):  # تعريف الصفحة الرئيسية: تستقبل ط
     for (y, m), items in groupby(data, key=lambda r: (r["date"].year, r["date"].month)):  # نجمع السجلات حسب (السنة، الشهر)؛ y=السنة و m=الشهر، و items كل أيام ذلك الشهر
         items = list(items)  # groupby يعطي مجمّعًا مؤقتًا (iterator) فنحوّله لقائمة فعلية لاستخدامه أكثر من مرة
         periods = [(list(g), k) for k, g in groupby(items, key=lambda r: calc.period(r["date"]))]  # داخل الشهر، نقسم الأيام لفترات دفع (1-10، 11-20، 21-آخر الشهر) ونخزن (سجلات الفترة، مفتاحها)
-        months.append(dict(label=f"{m}-{y}", total=calc.total(items),  # عنوان الشهر بصيغة شهر-سنة وإجمالي كل حقول الشهر من calc.total
+        _total = calc.total(items)  # إجمالي حقول الشهر
+        months.append(dict(label=f"{m}-{y}", total=_total,  # عنوان الشهر بصيغة شهر-سنة وإجمالي كل حقول الشهر من calc.total
+                           orders=_total["orders"],  # عدد طلبات الشهر (للكروت)
                            periods=[dict(rows=g, pay=calc.payout(g, k), remaining=g[-1]["remaining_goal"] if g else calc.RENEWAL_GOAL, funding=funding_by_period.get(k)) for g, k in periods]))  # لكل فترة: سجلاتها + حساب كشف الدفع + المتبقي على هدف التجديد عند آخر يوم في الفترة + مرحلة التجديد المموّلة من راتبها إن وجدت (لتوزيع دخلها عليها)
+    total_orders = sum(r["orders"] for r in data) or 1  # إجمالي طلبات البيانات المفلترة (لحساب النسبة)
+    for m in months:  # إضافة نسبة طلبات الشهر من إجمالي الطلبات
+        m["orders_pct"] = round(m["orders"] / total_orders * 100, 1)
     years = sorted({d.date.year for d in Day.objects.all()})  # قائمة السنوات المتوفرة في قاعدة البيانات (للقوائم المنسدلة)
     return render(request, "index.html", dict(form=day_form, months=months,  # نعرض قالب index.html مع بيانات: النموذج، والشهور مقسمة لفترات
                   all=calc.total(data), goal=calc.renewal_goal(data, today), stages=stages_data,  # إجمالي الكل، ملخص هدف التجديد (مع النسبة والأيام للمهلة بتاريخ اليوم)، ومراحل التجديد المحسوبة مسبقًا

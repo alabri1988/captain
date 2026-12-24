@@ -407,6 +407,10 @@
             </table>
             {% endwith %}
         </div>
+        <div class="card" style="display:flex;gap:12px;flex-wrap:wrap;">
+            <div><b>طلبات الشهر:</b> {{ month.orders }}</div>
+            <div><b>نسبة طلبات الشهر:</b> {{ month.orders_pct }}%</div>
+        </div>
         {% endfor %}
 
         <div class="month-total">
