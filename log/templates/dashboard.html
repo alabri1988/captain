@@ -244,98 +244,6 @@
         .icon-violet { background: #eae3f5; color: #5b3f92; }
         .icon-slate { background: #e4e9eb; color: #3d545c; }
 
-        .goal-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        .goal-head h2 { margin: 0; }
-        .badge {
-            display: inline-block;
-            font-size: .78rem;
-            font-weight: 800;
-            padding: 4px 10px;
-            border-radius: 999px;
-        }
-        .badge.done { background: #d9f2e8; color: #0b5f55; }
-        .badge.overdue { background: #fde2e1; color: #a52820; }
-        .badge.pending { background: #fdf0d8; color: #8a5b00; }
-
-        .progress {
-            height: 16px;
-            margin: 14px 0 16px;
-            border: 1px solid var(--line);
-            border-radius: 999px;
-            background: #e6eeef;
-            overflow: hidden;
-        }
-        .progress > span {
-            display: block;
-            height: 100%;
-            border-radius: 999px;
-            background: linear-gradient(90deg, #0f766e, #22b8a0 55%, #f2a81d);
-            transition: width .5s ease;
-        }
-        .mini-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 12px;
-        }
-        .mini {
-            background: #f4f9fa;
-            border: 1px solid var(--line);
-            border-radius: 14px;
-            padding: 12px 14px;
-        }
-        .mini .k { font-size: .82rem; color: var(--muted); font-weight: 700; }
-        .mini .v { font-size: 1.15rem; font-weight: 800; }
-
-        .stages {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 14px;
-        }
-        .stage {
-            border: 1px solid var(--line);
-            border-radius: 16px;
-            padding: 16px 18px;
-            background: #fff;
-        }
-        .stage-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            margin-bottom: 6px;
-        }
-        .stage h3 { margin: 0; font-size: 1.05rem; }
-        .stage .amount { margin: 0 0 10px; font-size: .9rem; color: var(--muted); }
-        .stage .bar {
-            height: 10px;
-            border-radius: 999px;
-            background: #e6eeef;
-            overflow: hidden;
-        }
-        .stage .bar > span {
-            display: block;
-            height: 100%;
-            border-radius: 999px;
-            background: linear-gradient(90deg, #0f766e, #22b8a0);
-        }
-        .stage .row {
-            display: flex;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 6px 0;
-            font-size: .9rem;
-            border-bottom: 1px dashed #e6ecee;
-        }
-        .stage .row:last-child { border-bottom: 0; }
-        .stage .row span { color: var(--muted); }
-        .stage .row b { font-weight: 700; }
-
         .empty { text-align: center; color: var(--muted); }
 
         @media (max-width: 560px) {
@@ -374,12 +282,7 @@
         <header class="hero">
             <div class="hero-text">
                 <h1>لوحة التحكم</h1>
-                <p>ملخص سريع لسجلات الشغل والدخل وتجديد السيارة.</p>
-                <div class="hero-chips">
-                    <span class="chip">الهدف الكلي: {{ goal.goal }} ريال</span>
-                    <span class="chip">تاريخ انتهاء المهلة: {{ goal.deadline|date:"d/m/Y" }}</span>
-                    {% if goal.deadline_passed %}<span class="chip">انتهت مهلة التجميع</span>{% endif %}
-                </div>
+                <p>ملخص سريع لسجلات الشغل والدخل.</p>
             </div>
             <div class="hero-art" aria-hidden="true">
                 <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -480,67 +383,6 @@
             <p>لا توجد سجلات للفترة المحددة.</p>
         </div>
         {% endif %}
-
-        <div class="card">
-            <div class="goal-head">
-                <h2>هدف التجديد</h2>
-                <span class="badge pending">{{ goal.progress }}% مكتمل</span>
-            </div>
-            <p class="hint">تجميع خصومات التجديد حتى الوصول إلى {{ goal.goal }} ريال.</p>
-            <div class="progress" role="progressbar" aria-valuenow="{{ goal.progress }}" aria-valuemin="0" aria-valuemax="100">
-                <span style="width: {{ goal.progress }}%"></span>
-            </div>
-            <div class="mini-grid">
-                <div class="mini">
-                    <div class="k">المجمّع</div>
-                    <div class="v">{{ goal.collected|floatformat:2 }} ريال</div>
-                </div>
-                <div class="mini">
-                    <div class="k">المتبقي</div>
-                    <div class="v">{{ goal.left|floatformat:2 }} ريال</div>
-                </div>
-                <div class="mini">
-                    <div class="k">الأيام المتبقية</div>
-                    <div class="v">{% if goal.days_left is None %}—{% else %}{{ goal.days_left }} يوم{% endif %}</div>
-                </div>
-                <div class="mini">
-                    <div class="k">تاريخ انتهاء المهلة</div>
-                    <div class="v">{{ goal.deadline|date:"d/m/Y" }}</div>
-                </div>
-            </div>
-        </div>
-
-        <div class="card">
-            <h2>مراحل التجديد</h2>
-            <p class="hint">تتبّع كل مرحلة على حدة والمتطلبات اليومية لإكمالها.</p>
-            <div class="stages">
-                {% for s in stages %}
-                <article class="stage">
-                    <div class="stage-head">
-                        <h3>{{ s.label }}</h3>
-                        <span class="badge {% if s.done %}done{% elif s.overdue %}overdue{% else %}pending{% endif %}">
-                            {% if s.done %}مكتمل{% elif s.overdue %}متأخر{% else %}متبقي{% endif %}
-                        </span>
-                    </div>
-                    <p class="amount">الحد التراكمي: {{ s.cumulative|floatformat:0 }} ريال</p>
-                    <div class="bar"><span style="width: {{ s.progress_pct }}%"></span></div>
-                    <div class="stage-body">
-                        <div class="row"><span>المتبقي</span><b>{{ s.left|floatformat:2 }} ريال</b></div>
-                        <div class="row"><span>المتبقي %</span><b>{{ s.remaining_pct }}%</b></div>
-                        <div class="row"><span>الأيام المتبقية</span><b>{% if s.done %}—{% else %}{{ s.days }}{% endif %}</b></div>
-                        {% if not s.done %}
-                        {% if s.hours is not None %}
-                        <div class="row"><span>الساعات اليومية المطلوبة</span><b>{{ s.hours|floatformat:1 }} ساعة</b></div>
-                        {% endif %}
-                        {% if s.orders is not None %}
-                        <div class="row"><span>الطلبات اليومية المطلوبة</span><b>{{ s.orders }} طلب</b></div>
-                        {% endif %}
-                        {% endif %}
-                    </div>
-                </article>
-                {% endfor %}
-            </div>
-        </div>
     </div>
 </body>
 </html>

@@ -118,10 +118,8 @@ def dashboard(request):
         data = [r for r in data if r["date"].month == int(month)]
     today = timezone.localdate()
     total = calc.total(data)
-    goal = calc.renewal_goal(data, today)
-    stages = calc.renewal_stages(data, today)
     years = sorted({d.date.year for d in Day.objects.all()})
     return render(request, "dashboard.html", dict(
-        total=total, goal=goal, stages=stages, years=years,
+        total=total, years=years,
         selected_year=year or "", selected_month=month or "",
         months_list=range(1, 13), count=len(data)))
