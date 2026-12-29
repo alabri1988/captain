@@ -201,6 +201,12 @@
             gap: 14px;
             margin: 18px 0;
         }
+        .periods {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+            margin-top: 10px;
+        }
         .stat {
             position: relative;
             overflow: hidden;
@@ -377,6 +383,38 @@
                 <div class="value">{{ total.liters|floatformat:0 }} <span class="unit">لتر</span></div>
             </div>
         </section>
+
+        <div class="card">
+            <h2>الدخل والصافي لكل عشرة أيام</h2>
+            <p class="hint">تقسيم السجلات إلى فترات (1–10، 11–20، 21–آخر الشهر) مع إجمالي الدخل والصافي والبترول وموعد صرف الراتب لكل فترة.</p>
+            {% if periods %}
+            <div class="periods">
+                {% for p in periods %}
+                <div class="stat">
+                    <div class="icon icon-navy">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+                    </div>
+                    <div class="label">{{ p.label }}</div>
+                    <div class="value">
+                        <div><span class="unit">الدخل</span> <b>{{ p.income|floatformat:2 }} ريال</b></div>
+                        <div><span class="unit">الصافي</span> <b>{{ p.net|floatformat:2 }} ريال</b></div>
+                        <div><span class="unit">البترول</span> <b>{{ p.fuel|floatformat:2 }} ريال</b></div>
+                    </div>
+                    <div class="label" style="font-size:.78rem;color:var(--muted);margin-top:8px;">
+                        الطلبات {{ p.orders }} · الساعات {{ p.hours|floatformat:1 }}
+                    </div>
+                    <div class="label" style="font-size:.82rem;color:var(--teal);font-weight:700;margin-top:6px;">
+                        موعد الصرف: {{ p.pay_date|date:"d/m/Y" }}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty">
+                <p>لا توجد فترات لعرضها.</p>
+            </div>
+            {% endif %}
+        </div>
 
         {% if count == 0 %}
         <div class="card empty">
