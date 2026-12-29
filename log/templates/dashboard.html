@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>لوحة التحكم — دليل كابتن التوصيل</title>
+    <style>
+        :root { --navy:#12303a; --teal:#0f766e; --amber:#f2a81d; --ink:#0f2a33; }
+        * { box-sizing: border-box; }
+        html, body { min-height:100%; margin:0; font:16px/1.7 "Segoe UI",Tahoma,system-ui,sans-serif; color:#eaf6f8; background:#0b2b33; }
+        .bg { position:fixed; inset:0; z-index:-2; background:linear-gradient(-45deg,#0b2b33,#12506b,#0f766e,#1b6b5a,#0b2b33); background-size:400% 400%; animation:bgshift 18s ease infinite; }
+        @keyframes bgshift { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+        .wrap { max-width:1000px; margin:24px auto; padding:0 16px 40px; }
+        nav { display:flex; gap:10px; margin:8px 0 20px; }
+        nav a { padding:10px 18px; border-radius:12px; text-decoration:none; color:#fff; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.28); }
+        nav a.active { background:var(--amber); color:#12303a; font-weight:700; }
+        .card { background:rgba(255,255,255,.97); color:var(--ink); border-radius:16px; padding:16px 18px; margin:16px 0; box-shadow:0 12px 30px rgba(0,0,0,.2); }
+        .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+        .stat { background:linear-gradient(135deg,#0f766e,#12506b); color:#fff; border-radius:14px; padding:16px; }
+        .stat b { display:block; font-size:1.6rem; }
+        h1 { margin:0 0 8px; color:#fff; text-shadow:0 2px 12px rgba(0,0,0,.35); }
+    </style>
+</head>
+<body>
+    <div class="bg" aria-hidden="true"></div>
+    <div class="wrap">
+        <nav>
+            <a href="/">قائمة الطلبات</a>
+            <a href="/dashboard/" class="active">لوحة التحكم</a>
+        </nav>
+        <h1>لوحة التحكم</h1>
+        <form method="get" class="card">
+            <select name="year">
+                <option value="">كل السنوات</option>
+                {% for y in years %}<option value="{{ y }}" {% if selected_year == y|stringformat:"s" %}selected{% endif %}>{{ y }}</option>{% endfor %}
+            </select>
+            <button>تصفية</button>
+        </form>
+        <div class="grid">
+            <div class="stat"><span>عدد السجلات</span><b>{{ count }}</b></div>
+            <div class="stat"><span>الدخل (ريال)</span><b>{{ total.income }}</b></div>
+            <div class="stat"><span>الصافي (ريال)</span><b>{{ total.net }}</b></div>
+            <div class="stat"><span>البترول (ريال)</span><b>{{ total.fuel }}</b></div>
+            <div class="stat"><span>الطلبات</span><b>{{ total.orders }}</b></div>
+            <div class="stat"><span>الساعات</span><b>{{ total.hours }}</b></div>
+            <div class="stat"><span>نسبة الاكتمال</span><b>{{ goal.progress }}%</b></div>
+        </div>
+    </div>
+</body>
+</html>
+PY

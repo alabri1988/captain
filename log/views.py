@@ -107,3 +107,21 @@ def excel(request):  # دالة تصدير إكسل: تستقبل الطلب و�
     res["Content-Disposition"] = 'attachment; filename="captain-log.xlsx"'  # ترويسة التنزيل: المتصفح سيحفظ الملف باسم captain-log.xlsx بدل عرضه
     wb.save(res)  # كتابة محتويات مصنف Excel داخل جسم الرد (res) نفسه
     return res  # إرجاع ملف الإكسل للمتصفح لتنزيله
+
+def dashboard(request):
+    data = rows()
+    year = request.GET.get("year")
+    month = request.GET.get("month")
+    if year:
+        data = [r for r in data if r["date"].year == int(year)]
+    if month:
+        data = [r for r in data if r["date"].month == int(month)]
+    today = timezone.localdate()
+    total = calc.total(data)
+    goal = calc.renewal_goal(data, today)
+    stages = calc.renewal_stages(data, today)
+    years = sorted({d.date.year for d in Day.objects.all()})
+    return render(request, "dashboard.html", dict(
+        total=total, goal=goal, stages=stages, years=years,
+        selected_year=year or "", selected_month=month or "",
+        count=len(data)))

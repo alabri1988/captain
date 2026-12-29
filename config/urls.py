@@ -3,5 +3,6 @@ from log import views
 urlpatterns = [
     path("", views.index), 
     path("delete/<str:day>/", views.delete), 
-    path("excel/", views.excel)
+    path("excel/", views.excel),
+    path("dashboard/", views.dashboard),
 ]
