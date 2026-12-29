@@ -124,4 +124,4 @@ def dashboard(request):
     return render(request, "dashboard.html", dict(
         total=total, goal=goal, stages=stages, years=years,
         selected_year=year or "", selected_month=month or "",
-        count=len(data)))
+        months_list=range(1, 13), count=len(data)))
