@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>الإعدادات — دليل كابتن التوصيل</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font: 16px/1.7 "Segoe UI", Tahoma, system-ui, sans-serif; color: #eaf6f8; background: #0b2b33; min-height: 100vh; }
+        .wrap { max-width: 720px; margin: 24px auto; padding: 0 16px 48px; }
+        nav.pager { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        nav.pager a { padding: 8px 14px; border-radius: 10px; color: #eaf6f8; text-decoration: none; background: rgba(255,255,255,.08); }
+        nav.pager a.active { background: #f2a81d; color: #12303a; }
+        .card { background: rgba(255,255,255,.06); padding: 20px; border-radius: 16px; }
+        label { display: block; margin: 10px 0 4px; }
+        input { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #dde7e9; }
+        button { margin-top: 16px; padding: 10px 18px; border-radius: 10px; border: none; background: #f2a81d; color: #12303a; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <nav class="pager" aria-label="التنقل الرئيسي">
+            <a href="/">قائمة الطلبات</a>
+            <a href="/dashboard/">لوحة التحكم</a>
+            <a href="/settings/" class="active" aria-current="page">الإعدادات</a>
+        </nav>
+        <div class="card">
+            <h2>الإعدادات</h2>
+            <form method="post">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit">حفظ</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

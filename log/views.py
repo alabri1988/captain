@@ -7,7 +7,7 @@ from django.utils import timezone  # استيراد timezone: يعطينا تا�
 from django.views.decorators.http import require_POST  # مزخرف (ديكوريتر) يجبر الدالة على استقبال طلب POST فقط، ويرفض أي GET
 from openpyxl import Workbook  # استيراد Workbook من مكتبة openpyxl: لإنشاء ملف Excel من الكود
 from . import calc  # استيراد ملف calc.py الموجود في نفس المجلد (. تعني نفس الباكدج): يحتوي دوال الحساب مثل row وtotal وpayout
-from .models import Day  # استيراد نموذج Day من نفس الباكدج: جدول قاعدة البيانات الذي يخزن يوم شغل واحد لكل سجل
+from .models import Day, Setting  # استيراد نموذج Day من نفس الباكدج: جدول قاعدة البيانات الذي يخزن يوم شغل واحد لكل سجل
 
 class DayForm(forms.Form):  # تعريف نموذج الإدخال DayForm: يمثل حقول صفحة إدخال/تعديل يوم الشغل (ليس جدول قاعدة بيانات)
     date = forms.DateField(label="التاريخ", widget=forms.DateInput(attrs={"type": "date"}))  # حقل التاريخ: عنوانه "التاريخ"، ويظهر في الصفحة كمنتقي تاريخ HTML5 من نوع date
@@ -103,3 +103,18 @@ def dashboard(request):
         total=total, years=years,
         selected_year=year or "", selected_month=month or "",
         months_list=range(1, 13), count=len(data), periods=periods))
+
+class SettingForm(forms.Form):
+    price = forms.FloatField(label="سعر الطلب", min_value=0)
+    kmh = forms.FloatField(label="كم/ساعة", min_value=0)
+    l100 = forms.FloatField(label="لتر/100كم", min_value=0)
+    fuel = forms.FloatField(label="سعر اللتر", min_value=0)
+
+def settings(request):
+    form = SettingForm(request.POST or None, initial={"price": 1.3, "kmh": 25, "l100": 8.5, "fuel": 0.229})
+    if request.method == "POST" and form.is_valid():
+        v = form.cleaned_data
+        for k, val in v.items():
+            Setting.objects.update_or_create(key=k, defaults={"value": str(val)})
+        return redirect("/settings/")
+    return render(request, "settings.html", {"form": form})
