@@ -93,6 +93,7 @@ def dashboard(request):
             pay_date = calc.next_month(date(y, m, 1), 3)
         else:
             pay_date = calc.next_month(date(y, m, 1), 13)
+        p = calc.payout(items, key)
         periods.append(dict(
             label=f"{start}-{end} / {m}-{y}",
             income=t["income"],
@@ -101,6 +102,8 @@ def dashboard(request):
             orders=t["orders"],
             hours=t["hours"],
             pay_date=pay_date,
+            card=p["card"], ship=p["ship"], first=p["first"], second=p["second"],
+            left=p["left"], short=p["short"],
         ))
     periods.sort(key=lambda p: p["label"])
 
