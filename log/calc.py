@@ -4,7 +4,18 @@ from .models import Day  # استيراد نموذج يوم الشغل من ال
 from calendar import monthrange  # مكتبة التقويم: تعطينا عدد أيام أي شهر (علشان نعرف الشهر بينتهي يوم كام)
 from datetime import date, timedelta  # date = تاريخ، و timedelta = مدة زمنية (نضيف بها أيام على تاريخ)
 
-PRICE, KMH, L100, FUEL = 1.3, 25, 8.5, 0.229  # ثوابت الحساب: سعر الطلب=1.3، سرعة الساعة 25 كم، استهلاك العربية 8.5 لتر/100كم، سعر اللتر=0.229
+DEFAULTS = {"price": 1.3, "kmh": 25, "l100": 8.5, "fuel": 0.229}  # القيم الافتراضية للإعدادات
+
+
+def get_setting(key):  # قراءة قيمة إعداد من جدول Setting، مع الرجوع للقيمة الافتراضية عند عدم وجوده
+    try:
+        from .models import Setting
+        obj = Setting.objects.filter(key=key).first()
+        if obj and obj.value not in ("", None):
+            return float(obj.value)
+    except Exception:
+        pass
+    return DEFAULTS[key]
 NEW_YEAR, NEW_YEAR_PRICE = date(2027, 1, 1), 1.1  # بداية السنة الجديدة 1-1-2027، وسعر الطلب فيها لشركة سنونو = 1.100 ريال عماني
 
 SHIP_FROM, SHIP = date(2026, 12, 14), 12  # الشحن/الاشتراك: يبدأ من 14-12-2026 وقيمته 12 (ويتكرر كل 28 يوم)
@@ -12,7 +23,7 @@ KEYS = ["hours", "orders", "km", "liters", "fuel", "income", "net"]  # أسما�
 
 
 def price_for(d):  # تعريف دالة price_for: تحدد سعر الطلب حسب التاريخ (من بداية السنة الجديدة يرجع كل طلب 1.1 ريال)
-    return NEW_YEAR_PRICE if d >= NEW_YEAR else PRICE  # لو التاريخ في 1-1-2027 أو بعدها يبقى 1.1، وإلا السعر القديم 1.3
+    return NEW_YEAR_PRICE if d >= NEW_YEAR else get_setting("price")  # لو التاريخ في 1-1-2027 أو بعدها يبقى 1.1، وإلا السعر من الإعدادات
 
 
 def hours_text(hours):  # تحول الساعات العشريّة إلى نص "X ساعة تعني X ساعات وY دقائق" للعرض في التفاصيل
@@ -26,9 +37,12 @@ def hours_text(hours):  # تحول الساعات العشريّة إلى نص "
 
 
 def row(d):  # تعريف دالة row: بتحول بيانات يوم واحد (d) إلى سجل حسابي كامل عن اليوم
-    km = d.hours * KMH  # الكيلومترات اليوم = ساعات الشغل × 25 كم/ساعة
-    liters = km * L100 / 100  # اللترات المستهلكة = الكيلومترات × 8.5 ÷ 100
-    fuel = round(liters * FUEL, 3)  # تكلفة البنزين = اللترات × 0.229، مع التقريب لـ 3 علامات عشرية
+    kmh = get_setting("kmh")
+    l100 = get_setting("l100")
+    fuel_price = get_setting("fuel")
+    km = d.hours * kmh  # الكيلومترات اليوم = ساعات الشغل × كم/ساعة
+    liters = km * l100 / 100  # اللترات المستهلكة = الكيلومترات × لتر/100كم ÷ 100
+    fuel = round(liters * fuel_price, 3)  # تكلفة البنزين = اللترات × سعر اللتر
     income = round(d.orders * price_for(d.date), 3)  # الدخل = عدد الطلبات × سعر الطلب (1.3 قبل 2027 و1.1 من بداية 2027)، مقربًا لـ 3 علامات
     net = round(income - fuel, 3)  # الصافي = الدخل - البنزين
     per_hour = round(net / d.hours, 3) if d.hours else 0  # متوسط الصافي في الساعة

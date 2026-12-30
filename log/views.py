@@ -152,7 +152,14 @@ class SettingForm(forms.Form):
     fuel = forms.FloatField(label="سعر اللتر", min_value=0)
 
 def settings(request):
-    form = SettingForm(request.POST or None, initial={"price": 1.3, "kmh": 25, "l100": 8.5, "fuel": 0.229})
+    initial = {"price": 1.3, "kmh": 25, "l100": 8.5, "fuel": 0.229}
+    for s in Setting.objects.all():
+        if s.key in initial:
+            try:
+                initial[s.key] = float(s.value)
+            except (TypeError, ValueError):
+                pass
+    form = SettingForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         v = form.cleaned_data
         for k, val in v.items():
