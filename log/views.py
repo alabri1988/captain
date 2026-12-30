@@ -78,6 +78,14 @@ def dashboard(request):
     current_items = [r for r in all_data if calc.period(r["date"]) == current_key]
     payout = calc.payout(current_items, current_key)
     accounts = calc.split_accounts(payout["left"])
+    dec_data = [r for r in all_data if r["date"].year == 2026 and r["date"].month == 12]
+    worked = len(dec_data)
+    avg_net = (sum(r["net"] for r in dec_data) / worked) if worked else 0
+    remaining = 31 - (max((r["date"].day for r in dec_data), default=0))
+    projected = sum(r["net"] for r in dec_data) + avg_net * remaining
+    forecast = dict(worked=worked, avg=avg_net, remaining=remaining, projected=projected,
+                   current=sum(r["net"] for r in dec_data),
+                   diff=projected - sum(r["net"] for r in dec_data))
 
     # تقسيم السجلات لفترات كل عشرة أيام (1-10، 11-20، 21-آخر الشهر) وحساب الدخل والصافي والبترول لكل فترة
     periods = []
@@ -135,7 +143,7 @@ def dashboard(request):
         total=total, years=years,
         selected_year=year or "", selected_month=month or "",
         months_list=range(1, 13), count=len(data), periods=periods,
-        payout=payout, accounts=accounts))
+        payout=payout, accounts=accounts, forecast=forecast))
 
 class SettingForm(forms.Form):
     price = forms.FloatField(label="سعر الطلب", min_value=0)

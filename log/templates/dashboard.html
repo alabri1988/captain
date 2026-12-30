@@ -436,6 +436,19 @@
             {% endif %}
         </div>
 
+        <div class="card">
+            <h2>توقع ديسمبر</h2>
+            <p class="hint">متوسط الصافي لكل يوم عمل × الأيام المتبقية</p>
+            <div class="stats">
+                <div class="stat"><div class="label">أيام العمل</div><div class="value">{{ forecast.worked }}</div></div>
+                <div class="stat"><div class="label">متوسط صافي/يوم</div><div class="value">{{ forecast.avg|floatformat:2 }} <span class="unit">ريال</span></div></div>
+                <div class="stat"><div class="label">الأيام المتبقية</div><div class="value">{{ forecast.remaining }}</div></div>
+                <div class="stat"><div class="label">المجموع الحالي</div><div class="value">{{ forecast.current|floatformat:2 }} <span class="unit">ريال</span></div></div>
+                <div class="stat"><div class="label">التوقع الكامل</div><div class="value">{{ forecast.projected|floatformat:2 }} <span class="unit">ريال</span></div></div>
+                <div class="stat"><div class="label">الفرق</div><div class="value">{{ forecast.diff|floatformat:2 }} <span class="unit">ريال</span></div></div>
+            </div>
+        </div>
+
         {% if count == 0 %}
         <div class="card empty">
             <p>لا توجد سجلات للفترة المحددة.</p>
