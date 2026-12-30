@@ -94,6 +94,16 @@ def dashboard(request):
         else:
             pay_date = calc.next_month(date(y, m, 1), 13)
         p = calc.payout(items, key)
+        best = max(items, key=lambda r: r["net"]) if items else None
+        worst = min(items, key=lambda r: r["net"]) if items else None
+        maxnet = max((r["net"] for r in items), default=1) or 1
+        avg_net = t["net"] / len(items) if items else 0
+        alerts = []
+        for r in items:
+            if r["orders"] == 0:
+                alerts.append(f"يوم {r['date'].day}: صفر طلبات")
+            if avg_net and r["net"] < avg_net:
+                alerts.append(f"يوم {r['date'].day}: صافي أقل من المتوسط")
         periods.append(dict(
             label=f"{start}-{end} / {m}-{y}",
             income=t["income"],
@@ -104,8 +114,22 @@ def dashboard(request):
             pay_date=pay_date,
             card=p["card"], ship=p["ship"], first=p["first"], second=p["second"],
             left=p["left"], short=p["short"],
+            net_per_hour=round(t["net"] / t["hours"], 3) if t["hours"] else 0,
+            best_day=best["date"] if best else None,
+            worst_day=worst["date"] if worst else None,
+            days=[(r["date"], r["net"], round(r["net"]/maxnet*100)) for r in items],
+            alerts=alerts,
         ))
-    periods.sort(key=lambda p: p["label"])
+    periods.sort(key=lambda p: p["pay_date"])
+    prev = None
+    for p in periods:
+        if prev:
+            p["income_growth"] = round((p["income"] - prev["income"]) / prev["income"] * 100, 1) if prev["income"] else 0
+            p["net_growth"] = round((p["net"] - prev["net"]) / prev["net"] * 100, 1) if prev["net"] else 0
+        else:
+            p["income_growth"] = None
+            p["net_growth"] = None
+        prev = p
 
     return render(request, "dashboard.html", dict(
         total=total, years=years,

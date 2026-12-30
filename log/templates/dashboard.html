@@ -408,6 +408,24 @@
                     <div style="margin-top:8px;font-size:.82rem;">
                         بطاقة {{ p.card|floatformat:2 }} · شحن {{ p.ship|floatformat:2 }} · دفعة1 {{ p.first|floatformat:1 }} · دفعة2 {{ p.second|floatformat:1 }} · متبقي {{ p.left|floatformat:2 }} · عجز {{ p.short|floatformat:2 }}
                     </div>
+                    <div style="margin-top:6px;font-size:.82rem;">
+                        متوسط صافي/ساعة: {{ p.net_per_hour|floatformat:3 }} · أفضل يوم: {{ p.best_day|date:"d/m" }} · أسوأ يوم: {{ p.worst_day|date:"d/m" }}
+                    </div>
+                    {% if p.alerts %}
+                    <div style="margin-top:6px;font-size:.82rem;color:#b03a32;">
+                        {% for a in p.alerts %}{{ a }}{% if not forloop.last %} · {% endif %}{% endfor %}
+                    </div>
+                    {% endif %}
+                    <div style="display:flex;align-items:flex-end;gap:2px;height:60px;margin-top:8px;">
+                        {% for d, net, h in p.days %}
+                        <div title="{{ d|date:'d/m' }}: {{ net }}" style="flex:1;background:var(--teal);height:{{ h }}%;min-height:2px;border-radius:2px 2px 0 0;"></div>
+                        {% endfor %}
+                    </div>
+                    {% if p.income_growth is not None %}
+                    <div style="margin-top:6px;font-size:.82rem;color:var(--teal);font-weight:700;">
+                        نمو الدخل: {{ p.income_growth }}% · نمو الصافي: {{ p.net_growth }}%
+                    </div>
+                    {% endif %}
                 </div>
                 {% endfor %}
             </div>
