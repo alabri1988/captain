@@ -73,6 +73,11 @@ def dashboard(request):
     today = timezone.localdate()
     total = calc.total(data)
     years = sorted({d.date.year for d in Day.objects.all()})
+    all_data = rows()
+    current_key = calc.period(today)
+    current_items = [r for r in all_data if calc.period(r["date"]) == current_key]
+    payout = calc.payout(current_items, current_key)
+    accounts = calc.split_accounts(payout["left"])
 
     # تقسيم السجلات لفترات كل عشرة أيام (1-10، 11-20، 21-آخر الشهر) وحساب الدخل والصافي والبترول لكل فترة
     periods = []
@@ -102,7 +107,8 @@ def dashboard(request):
     return render(request, "dashboard.html", dict(
         total=total, years=years,
         selected_year=year or "", selected_month=month or "",
-        months_list=range(1, 13), count=len(data), periods=periods))
+        months_list=range(1, 13), count=len(data), periods=periods,
+        payout=payout, accounts=accounts))
 
 class SettingForm(forms.Form):
     price = forms.FloatField(label="سعر الطلب", min_value=0)

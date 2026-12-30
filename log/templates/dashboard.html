@@ -386,7 +386,44 @@
         </section>
 
         <div class="card">
-            <h2>الدخل والصافي لكل عشرة أيام</h2>
+            <h2>كشف صرف الفترة الحالية</h2>
+            <p class="hint">الفترة: {{ payout.label }} — موعد الصرف: {{ payout.pay|date:"d/m/Y" }}</p>
+            <div class="stats">
+                <div class="stat">
+                    <div class="label">بطاقة البترول (تقريب لأعلى)</div>
+                    <div class="value">{{ payout.card|floatformat:2 }} <span class="unit">ريال</span></div>
+                </div>
+                <div class="stat">
+                    <div class="label">الشحن (12 كل 28 يومًا)</div>
+                    <div class="value">{{ payout.ship|floatformat:2 }} <span class="unit">ريال</span></div>
+                </div>
+                <div class="stat">
+                    <div class="label">الدفعة الأولى</div>
+                    <div class="value">{{ payout.first|floatformat:1 }} <span class="unit">ريال</span></div>
+                </div>
+                <div class="stat">
+                    <div class="label">الدفعة الثانية</div>
+                    <div class="value">{{ payout.second|floatformat:1 }} <span class="unit">ريال</span></div>
+                </div>
+                <div class="stat">
+                    <div class="label">المتبقي</div>
+                    <div class="value">{{ payout.left|floatformat:2 }} <span class="unit">ريال</span></div>
+                </div>
+                <div class="stat">
+                    <div class="label">العجز</div>
+                    <div class="value">{{ payout.short|floatformat:2 }} <span class="unit">ريال</span></div>
+                </div>
+                <div class="stat">
+                    <div class="label">نصيب الحساب 1</div>
+                    <div class="value">{{ accounts.0|floatformat:1 }} <span class="unit">ريال</span></div>
+                </div>
+                <div class="stat">
+                    <div class="label">نصيب الحساب 2</div>
+                    <div class="value">{{ accounts.1|floatformat:1 }} <span class="unit">ريال</span></div>
+                </div>
+            </div>
+        </div>
+</h2>
             <p class="hint">تقسيم السجلات إلى فترات (1–10، 11–20، 21–آخر الشهر) مع إجمالي الدخل والصافي والبترول وموعد صرف الراتب لكل فترة.</p>
             {% if periods %}
             <div class="periods">
