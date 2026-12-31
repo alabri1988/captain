@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>مصروفات التشغيل — دليل كابتن التوصيل</title>
+    <style>
+        :root {
+            --navy: #12303a;
+            --teal: #0f766e;
+            --amber: #f2a81d;
+            --ink: #0f2a33;
+            --muted: #5d7178;
+            --line: #dde7e9;
+            --radius: 18px;
+            --shadow: 0 18px 40px rgba(2, 24, 32, .18);
+        }
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font: 16px/1.7 "Segoe UI", Tahoma, system-ui, sans-serif;
+            color: #eaf6f8;
+            background: #0b2b33;
+        }
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            background: linear-gradient(-45deg, #0b2b33, #12506b, #0f766e, #1b6b5a, #0b2b33);
+            background-size: 400% 400%;
+            animation: bgshift 18s ease infinite;
+        }
+        .wrap { max-width: 1100px; margin: 24px auto; padding: 0 16px 48px; }
+        nav.pager {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 8px 0 18px;
+        }
+        nav.pager a {
+            padding: 10px 18px;
+            border-radius: 999px;
+            text-decoration: none;
+            color: #fff;
+            background: rgba(255, 255, 255, .12);
+            border: 1px solid rgba(255, 255, 255, .28);
+            backdrop-filter: blur(6px);
+            transition: transform .15s ease, background .15s ease;
+        }
+        nav.pager a:hover { transform: translateY(-1px); background: rgba(255, 255, 255, .2); }
+        nav.pager a.active { background: var(--amber); color: var(--navy); font-weight: 700; border-color: transparent; }
+
+        .hero {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+            padding: 26px 28px;
+            border-radius: 22px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .06));
+            border: 1px solid rgba(255, 255, 255, .24);
+            backdrop-filter: blur(10px);
+            box-shadow: var(--shadow);
+        }
+        .hero-text { flex: 1 1 300px; }
+        .hero h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.2rem); color: #fff; text-shadow: 0 2px 14px rgba(0, 0, 0, .35); }
+        .hero p { margin: 8px 0 0; opacity: .92; }
+
+        .card {
+            background: #fff;
+            color: var(--ink);
+            border-radius: var(--radius);
+            padding: 20px 22px;
+            margin: 18px 0;
+            box-shadow: var(--shadow);
+        }
+        .card h2 { margin: 0 0 4px; font-size: 1.25rem; }
+        .card .hint { margin: 0 0 16px; color: var(--muted); font-size: .92rem; }
+
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            align-items: flex-end;
+        }
+        .filters label {
+            flex: 1 1 190px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-weight: 700;
+            font-size: .9rem;
+            color: #2b454d;
+        }
+        .filters select {
+            font: inherit;
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #b9ccd1;
+            border-radius: 12px;
+            background: #f8fbfb;
+            color: var(--ink);
+        }
+        .filters button {
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            border: 0;
+            border-radius: 12px;
+            padding: 11px 22px;
+            color: #fff;
+            background: linear-gradient(135deg, #0f766e, #12796b);
+            box-shadow: 0 8px 20px rgba(15, 118, 110, .35);
+            transition: transform .12s ease, box-shadow .12s ease;
+        }
+        .filters .reset {
+            display: inline-flex;
+            align-items: center;
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: .9rem;
+            font-weight: 700;
+            text-decoration: none;
+            color: #12506b;
+            background: #f4f9fa;
+            border: 1px solid var(--line);
+            transition: background .15s ease;
+        }
+        .filters .reset:hover { background: #e6f0f2; }
+
+        form.exp-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: flex-end;
+        }
+        form.exp-form p {
+            margin: 0;
+            flex: 1 1 150px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        form.exp-form label { font-weight: 700; font-size: .9rem; color: #2b454d; }
+        form.exp-form input[type=date],
+        form.exp-form input[type=text],
+        form.exp-form input[type=number] {
+            font: inherit;
+            padding: 9px 11px;
+            border: 1px solid #b9ccd1;
+            border-radius: 10px;
+            background: #fff;
+            color: var(--ink);
+            width: 100%;
+        }
+        form.exp-form button {
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            border: 0;
+            border-radius: 10px;
+            padding: 11px 20px;
+            color: #fff;
+            background: linear-gradient(135deg, #0f766e, #12796b);
+            box-shadow: 0 6px 16px rgba(15, 118, 110, .4);
+            transition: transform .12s ease, box-shadow .12s ease;
+        }
+
+        .tablewrap {
+            overflow-x: auto;
+            margin: 12px 0 4px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: #fff;
+        }
+        table.records {
+            border-collapse: separate;
+            border-spacing: 0;
+            width: 100%;
+            min-width: 700px;
+            color: var(--ink);
+            font-size: .92rem;
+        }
+        table.records th,
+        table.records td {
+            padding: 11px 14px;
+            text-align: center;
+            border-bottom: 1px solid var(--line);
+        }
+        table.records thead th {
+            background: linear-gradient(135deg, #12506b, #0f766e);
+            color: #fff;
+            font-weight: 700;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+        table.records tbody tr:nth-child(even) { background: #f3f9fa; }
+        table.records tbody tr:hover { background: #e2f1ed; }
+        table.records tfoot td {
+            background: #fff7e6;
+            font-weight: 800;
+            color: #8a5b00;
+            border-top: 2px solid #d98b0f;
+        }
+        table.records tfoot td:first-child { text-align: right; }
+
+        .del-btn {
+            font: inherit;
+            cursor: pointer;
+            border: 0;
+            border-radius: 8px;
+            padding: 5px 11px;
+            font-size: .85rem;
+            background: linear-gradient(135deg, #d64545, #b53333);
+            color: #fff;
+        }
+
+        .cats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .cat {
+            background: #f4f9fa;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 10px 14px;
+        }
+        .cat .k { font-size: .82rem; color: var(--muted); font-weight: 700; }
+        .cat .v { font-size: 1.1rem; font-weight: 800; color: #b03a32; }
+
+        .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+        @media (max-width: 560px) {
+            .hero { padding: 22px; }
+            .card { padding: 18px 18px; }
+            .filters button, .filters .reset { width: 100%; justify-content: center; }
+            table.records { min-width: 550px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg" aria-hidden="true"></div>
+
+    <div class="wrap">
+        <nav class="pager" aria-label="التنقل الرئيسي">
+            <a href="/">قائمة الطلبات</a>
+            <a href="/dashboard/">لوحة التحكم</a>
+            <a href="/settings/">الإعدادات</a>
+            <a href="/expenses/" class="active" aria-current="page">مصروفات التشغيل</a>
+        </nav>
+
+        <header class="hero">
+            <div class="hero-text">
+                <h1>مصروفات التشغيل</h1>
+                <p>سجل مصاريفك مثل الصيانة، التأمين، الشحن، والغرامات؛ تُطرح من الصافي لكل فترة.</p>
+            </div>
+        </header>
+
+        <div class="card">
+            <h2>إضافة مصروف</h2>
+            <p class="hint">أدخل تاريخ المصروف، فئته، ومبلغه بالريال.</p>
+            <form class="exp-form" method="post">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit">إضافة مصروف</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>تصفية المصروفات</h2>
+            <p class="hint">اختر سنة أو شهر لعرض المصروفات الخاصة بهما.</p>
+            <form method="get" class="filters">
+                <label>السنة
+                    <select name="year">
+                        <option value="">كل السنوات</option>
+                        {% for y in years %}
+                        <option value="{{ y }}" {% if selected_year == y|stringformat:"s" %}selected{% endif %}>{{ y }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label>الشهر
+                    <select name="month">
+                        <option value="">كل الشهور</option>
+                        {% for m in months_list %}
+                        <option value="{{ m }}" {% if selected_month == m|stringformat:"s" %}selected{% endif %}>{{ m }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <button type="submit">تطبيق الفلترة</button>
+                <a class="reset" href="/expenses/">إعادة ضبط</a>
+            </form>
+        </div>
+
+        {% if exps %}
+        <div class="card">
+            <h2>قائمة المصروفات</h2>
+            <div class="tablewrap">
+                <table class="records">
+                    <thead>
+                        <tr>
+                            <th>التاريخ</th>
+                            <th>الفئة</th>
+                            <th>المبلغ</th>
+                            <th>الإجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for e in exps %}
+                        <tr>
+                            <td>{{ e.date|date:"d/m/Y" }}</td>
+                            <td>{{ e.category }}</td>
+                            <td>{{ e.amount|floatformat:2 }} ريال</td>
+                            <td>
+                                <form method="post" action="/delete-expense/{{ e.pk }}/" onsubmit="return confirm('تأكيد حذف المصروف؟')">
+                                    {% csrf_token %}
+                                    <button type="submit" class="del-btn">حذف</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td>المجموع</td>
+                            <td>—</td>
+                            <td>{{ total_exp|floatformat:2 }} ريال</td>
+                            <td>—</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            {% if cats %}
+            <div class="cats">
+                {% for cat, amt in cats.items %}
+                <div class="cat">
+                    <div class="k">{{ cat }}</div>
+                    <div class="v">{{ amt|floatformat:2 }} ريال</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="card empty">
+            <p>لا توجد مصروفات للفترة المحددة.</p>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>

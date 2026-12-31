@@ -284,6 +284,7 @@
             <a href="/">قائمة الطلبات</a>
             <a href="/dashboard/" class="active" aria-current="page">لوحة التحكم</a>
             <a href="/settings/">الإعدادات</a>
+            <a href="/expenses/">مصروفات التشغيل</a>
         </nav>
 
         <header class="hero">
@@ -397,6 +398,8 @@
                     <div class="value">
                         <div><span class="unit">الدخل</span> <b>{{ p.income|floatformat:2 }} ريال</b></div>
                         <div><span class="unit">الصافي</span> <b>{{ p.net|floatformat:2 }} ريال</b></div>
+                        <div><span class="unit">المصروفات</span> <b>{{ p.expenses|floatformat:2 }} ريال</b></div>
+                        <div><span class="unit">الصافي بعد المصروفات</span> <b>{{ p.net_after_expenses|floatformat:2 }} ريال</b></div>
                         <div><span class="unit">البترول</span> <b>{{ p.fuel|floatformat:2 }} ريال</b></div>
                     </div>
                     <div class="label" style="font-size:.78rem;color:var(--muted);margin-top:8px;">
@@ -408,6 +411,11 @@
                     <div style="margin-top:8px;font-size:.82rem;">
                         بطاقة {{ p.card|floatformat:2 }} · شحن {{ p.ship|floatformat:2 }} · دفعة1 {{ p.first|floatformat:1 }} · دفعة2 {{ p.second|floatformat:1 }} · متبقي {{ p.left|floatformat:2 }} · عجز {{ p.short|floatformat:2 }}
                     </div>
+                    {% if p.exp_cats %}
+                    <div style="margin-top:6px;font-size:.78rem;color:var(--muted);">
+                        {% for cat, amt in p.exp_cats.items %}{{ cat }}: {{ amt|floatformat:2 }}{% if not forloop.last %} · {% endif %}{% endfor %}
+                    </div>
+                    {% endif %}
                     <div style="margin-top:6px;font-size:.82rem;">
                         متوسط صافي/ساعة: {{ p.net_per_hour|floatformat:3 }} · أفضل يوم: {{ p.best_day|date:"d/m" }} · أسوأ يوم: {{ p.worst_day|date:"d/m" }}
                     </div>

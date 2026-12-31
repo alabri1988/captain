@@ -7,4 +7,6 @@ urlpatterns = [
     path("dashboard/excel/", views.dashboard_excel),
     path("dashboard/", views.dashboard),
     path("settings/", views.settings),
+    path("expenses/", views.expenses),
+    path("delete-expense/<int:exp_id>/", views.delete_expense),
 ]

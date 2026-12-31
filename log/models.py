@@ -11,3 +11,12 @@ class Day(models.Model):  # تعريف نموذج Day (جدول اسمه days ت
 class Setting(models.Model):  # إعدادات التطبيق
     key = models.CharField(max_length=100, unique=True)
     value = models.CharField(max_length=255, blank=True, default="")
+
+
+class Expense(models.Model):  # مصروف تشغيل (تاريخ، فئة، مبلغ) مثل الصيانة أو التأمين
+    date = models.DateField()  # تاريخ المصروف
+    category = models.CharField(max_length=100)  # فئة المصروف (مثل الصيانة، التأمين، شحن، غرامة)
+    amount = models.FloatField()  # مبلغ المصروف بالريال
+
+    class Meta:
+        ordering = ["-date"]

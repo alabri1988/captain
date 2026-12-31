@@ -1,19 +1,24 @@
-from datetime import date  # استيراد نوع التاريخ date من بايثون: نستخدمه لتحويل النص القادم من الرابط إلى تاريخ فعلي عند الحذف
-from itertools import groupby  # استيراد groupby: تجمّع السجلات المتجاورة المتشابهة (مثلاً كل أيام نفس الشهر أو نفس فترة الدفع) في مجموعات
-from django import forms  # استيراد نظام النماذج في Django: لتعريف وتأكيد صحة نموذج إدخال بيانات اليوم
-from django.http import HttpResponse  # استيراد HttpResponse: لإرجاع رد HTTP من السيرفر، ونستخدمه هنا لإرجاع ملف إكسل للتنزيل
-from django.shortcuts import redirect, render  # redirect = تحويل الصفحة لرابط آخر، و render = عرض قالب HTML مع بيانات جاهزة
-from django.utils import timezone  # استيراد timezone: يعطينا تاريخ/وقت اليوم الحالي حسب توقيت السيرفر المحلي
-from django.views.decorators.http import require_POST  # مزخرف (ديكوريتر) يجبر الدالة على استقبال طلب POST فقط، ويرفض أي GET
-from openpyxl import Workbook  # استيراد Workbook من مكتبة openpyxl: لإنشاء ملف Excel من الكود
-from . import calc  # استيراد ملف calc.py الموجود في نفس المجلد (. تعني نفس الباكدج): يحتوي دوال الحساب مثل row وtotal وpayout
-from .models import Day, Setting  # استيراد نموذج Day من نفس الباكدج: جدول قاعدة البيانات الذي يخزن يوم شغل واحد لكل سجل
+from datetime import date, timedelta  # استيراد التاريخ ومدة زمنية
+from itertools import groupby  # استيراد groupby: تجمّع السجلات المتجاورة المتشابهة في مجموعات
+from django import forms  # استيراد نظام النماذج في Django
+from django.http import HttpResponse  # لإرجاع رد HTTP (ملف إكسل)
+from django.shortcuts import redirect, render  # تحويل الصفحة أو عرض قالب HTML
+from django.utils import timezone  # تاريخ/وقت اليوم الحالي حسب توقيت السيرفر
+from django.views.decorators.http import require_POST  # يجبر الدالة على استقبال POST فقط
+from openpyxl import Workbook  # لإنشاء ملف Excel من الكود
+from . import calc  # ملف calc.py في نفس الباكدج: دوال الحساب
+from .models import Day, Setting, Expense  # نماذج قاعدة البيانات
 
 class DayForm(forms.Form):  # تعريف نموذج الإدخال DayForm: يمثل حقول صفحة إدخال/تعديل يوم الشغل (ليس جدول قاعدة بيانات)
     date = forms.DateField(label="التاريخ", widget=forms.DateInput(attrs={"type": "date"}))  # حقل التاريخ: عنوانه "التاريخ"، ويظهر في الصفحة كمنتقي تاريخ HTML5 من نوع date
     hours = forms.FloatField(label="ساعات العمل", min_value=0, max_value=24)  # حقل ساعات العمل: رقم عشري بين 0 و24 ساعة كحد أقصى في اليوم
     orders = forms.IntegerField(label="عدد الطلبات", min_value=0)  # حقل عدد الطلبات: عدد صحيح لا يقل عن 0
     details = forms.CharField(label="التفاصيل", required=False, widget=forms.Textarea(attrs={"rows": 2}))  # حقل التفاصيل: ملاحظات اختيارية عن اليوم
+
+class ExpenseForm(forms.Form):
+    date = forms.DateField(label="التاريخ", widget=forms.DateInput(attrs={"type": "date"}))
+    category = forms.CharField(label="الفئة", max_length=100)
+    amount = forms.FloatField(label="المبلغ", min_value=0)
 
 def rows():  # تعريف دالة rows: تجهز كل أيام الشغل من قاعدة البيانات محسوبة وجاهزة للعرض أو التصدير
     data = [calc.row(d) for d in Day.objects.order_by("date")]  # نجلب كل سجلات Day مرتبة بالتاريخ تصاعديًا، ونحول كل يوم بسطر calc.row إلى سجل حسابي (كم/لitres/صافي...)
@@ -88,12 +93,21 @@ def dashboard(request):
                    diff=projected - sum(r["net"] for r in dec_data))
 
     # تقسيم السجلات لفترات كل عشرة أيام (1-10، 11-20، 21-آخر الشهر) وحساب الدخل والصافي والبترول لكل فترة
+    all_expenses = list(Expense.objects.all().order_by("date"))
     periods = []
     for key, group in groupby(data, key=lambda r: calc.period(r["date"])):
         items = list(group)
         t = calc.total(items)
         y, m, start = key
         end = {1: 10, 11: 20, 21: __import__("calendar").monthrange(y, m)[1]}[start]
+        # مصروفات الفترة: فقط المصروفات التي تقع داخل نطاق تواريخ الفترة
+        period_start = date(y, m, start)
+        period_end = date(y, m, end)
+        exp_items = [e for e in all_expenses if period_start <= e.date <= period_end]
+        exp_total = sum(e.amount for e in exp_items)
+        exp_cats = {}
+        for e in exp_items:
+            exp_cats[e.category] = exp_cats.get(e.category, 0) + e.amount
         # موعد الصرف: فترة 1 → 23 نفس الشهر، فترة 11 → 3 الشهر الجاي، فترة 21 → 13 الشهر الجاي
         if start == 1:
             pay_date = date(y, m, 23)
@@ -119,6 +133,9 @@ def dashboard(request):
             fuel=t["fuel"],
             orders=t["orders"],
             hours=t["hours"],
+            expenses=round(exp_total, 2),
+            net_after_expenses=round(t["net"] - exp_total, 2),
+            exp_cats=exp_cats,
             pay_date=pay_date,
             card=p["card"], ship=p["ship"], first=p["first"], second=p["second"],
             left=p["left"], short=p["short"],
@@ -238,13 +255,17 @@ def dashboard_excel(request):
     res["Content-Disposition"] = 'attachment; filename="dashboard-summary.xlsx"'
     wb.save(res)
     return res
+
+
+class SettingForm(forms.Form):  # نموذج الإعدادات (سعر الطلب، كم/ساعة، لتر/100كم، سعر اللتر، الهدف الشهري)
     price = forms.FloatField(label="سعر الطلب", min_value=0)
     kmh = forms.FloatField(label="كم/ساعة", min_value=0)
     l100 = forms.FloatField(label="لتر/100كم", min_value=0)
     fuel = forms.FloatField(label="سعر اللتر", min_value=0)
     monthly_goal = forms.FloatField(label="الهدف الشهري (صافي)", min_value=0, required=False)
 
-def settings(request):
+
+def settings(request):  # صفحة الإعدادات: عرض وتعديل قيم الإعدادات المخزنة في جدول Setting
     initial = {"price": 1.3, "kmh": 25, "l100": 8.5, "fuel": 0.229}
     for s in Setting.objects.all():
         if s.key in initial:
@@ -259,3 +280,32 @@ def settings(request):
             Setting.objects.update_or_create(key=k, defaults={"value": str(val)})
         return redirect("/settings/")
     return render(request, "settings.html", {"form": form})
+
+
+def expenses(request):  # صفحة مصروفات التشغيل: عرض القائمة، إضافة مصروف جديد
+    exp_form = ExpenseForm(request.POST or None)
+    if request.method == "POST" and exp_form.is_valid():
+        v = exp_form.cleaned_data
+        Expense.objects.create(date=v["date"], category=v["category"], amount=v["amount"])
+        return redirect("/expenses/")
+    year = request.GET.get("year")
+    month = request.GET.get("month")
+    exps = Expense.objects.all().order_by("-date")
+    if year:
+        exps = exps.filter(date__year=int(year))
+    if month:
+        exps = exps.filter(date__month=int(month))
+    total_exp = sum(e.amount for e in exps)
+    cats = {}
+    for e in exps:
+        cats[e.category] = cats.get(e.category, 0) + e.amount
+    years = sorted({e.date.year for e in Expense.objects.all()})
+    return render(request, "expenses.html", dict(
+        form=exp_form, exps=exps, total_exp=total_exp, cats=cats,
+        years=years, selected_year=year or "", selected_month=month or "", months_list=range(1, 13)))
+
+
+@require_POST  # حذف مصروف واحد بطلب POST فقط
+def delete_expense(request, exp_id):
+    Expense.objects.filter(pk=exp_id).delete()
+    return redirect("/expenses/")
