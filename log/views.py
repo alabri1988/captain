@@ -139,11 +139,28 @@ def dashboard(request):
             p["net_growth"] = None
         prev = p
 
+    # قسم «أيام الأسبوع»: متوسط الصافي والطلبات والساعات لكل يوم من السبت إلى الجمعة
+    day_names = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"]
+    buckets = [{"name": n, "net": 0.0, "orders": 0, "hours": 0.0, "count": 0} for n in day_names]
+    for r in data:
+        idx = (r["date"].weekday() + 2) % 7
+        b = buckets[idx]
+        b["net"] += r["net"]; b["orders"] += r["orders"]; b["hours"] += r["hours"]; b["count"] += 1
+    for b in buckets:
+        c = b["count"] or 1
+        b["avg_net"] = round(b["net"] / c, 2) if b["count"] else 0
+        b["avg_orders"] = round(b["orders"] / c, 1) if b["count"] else 0
+        b["avg_hours"] = round(b["hours"] / c, 1) if b["count"] else 0
+    active = [b for b in buckets if b["count"]]
+    best = max(active, key=lambda b: b["avg_net"]) if active else None
+    worst = min(active, key=lambda b: b["avg_net"]) if active else None
+
     return render(request, "dashboard.html", dict(
         total=total, years=years,
         selected_year=year or "", selected_month=month or "",
         months_list=range(1, 13), count=len(data), periods=periods,
-        payout=payout, accounts=accounts, forecast=forecast))
+        payout=payout, accounts=accounts, forecast=forecast,
+        weekdays=buckets, best_day=best, worst_day=worst))
 
 class SettingForm(forms.Form):
     price = forms.FloatField(label="سعر الطلب", min_value=0)

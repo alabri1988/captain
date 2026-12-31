@@ -437,6 +437,24 @@
         </div>
 
         <div class="card">
+            <h2>أيام الأسبوع</h2>
+            <p class="hint">متوسط الصافي والطلبات والساعات لكل يوم (البيانات شهر واحد — تتحسن مع الأشهر القادمة)</p>
+            <div class="periods">
+                {% for b in weekdays %}
+                <div class="stat">
+                    <div class="label">{{ b.name }}{% if best_day and b.name == best_day.name %} — أفضل{% endif %}{% if worst_day and b.name == worst_day.name %} — أضعف{% endif %}</div>
+                    <div class="value">
+                        <div><span class="unit">متوسط صافي</span> <b>{{ b.avg_net|floatformat:2 }} ريال</b></div>
+                        <div><span class="unit">متوسط طلبات</span> <b>{{ b.avg_orders }}</b></div>
+                        <div><span class="unit">متوسط ساعات</span> <b>{{ b.avg_hours }}</b></div>
+                    </div>
+                    <div class="label" style="font-size:.78rem;color:var(--muted);margin-top:8px;">سجلات: {{ b.count }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="card">
             <h2>توقع ديسمبر</h2>
             <p class="hint">متوسط الصافي لكل يوم عمل × الأيام المتبقية</p>
             <div class="stats">
