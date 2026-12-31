@@ -155,18 +155,34 @@ def dashboard(request):
     best = max(active, key=lambda b: b["avg_net"]) if active else None
     worst = min(active, key=lambda b: b["avg_net"]) if active else None
 
+    # بطاقة «الهدف الشهري»
+    import calendar as _cal
+    goal = calc.get_setting("monthly_goal")
+    cm_data = [r for r in all_data if r["date"].year == today.year and r["date"].month == today.month]
+    cm_net = sum(r["net"] for r in cm_data)
+    total_days = _cal.monthrange(today.year, today.month)[1]
+    remaining_days = total_days - today.day
+    progress = (cm_net / goal * 100) if goal else 0
+    required_avg = ((goal - cm_net) / remaining_days) if (goal and remaining_days > 0) else 0
+    expected = goal * (today.day / total_days) if goal else 0
+    status = "متقدم" if cm_net >= expected else "متأخر"
+    goal_card = dict(goal=goal, current=cm_net, progress=round(progress, 1), remaining=round(goal - cm_net, 2),
+                     remaining_days=remaining_days, required_avg=round(required_avg, 2), status=status)
+
     return render(request, "dashboard.html", dict(
         total=total, years=years,
         selected_year=year or "", selected_month=month or "",
         months_list=range(1, 13), count=len(data), periods=periods,
         payout=payout, accounts=accounts, forecast=forecast,
-        weekdays=buckets, best_day=best, worst_day=worst))
+        weekdays=buckets, best_day=best, worst_day=worst,
+        goal=goal_card))
 
 class SettingForm(forms.Form):
     price = forms.FloatField(label="سعر الطلب", min_value=0)
     kmh = forms.FloatField(label="كم/ساعة", min_value=0)
     l100 = forms.FloatField(label="لتر/100كم", min_value=0)
     fuel = forms.FloatField(label="سعر اللتر", min_value=0)
+    monthly_goal = forms.FloatField(label="الهدف الشهري (صافي)", min_value=0, required=False)
 
 def settings(request):
     initial = {"price": 1.3, "kmh": 25, "l100": 8.5, "fuel": 0.229}

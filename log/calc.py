@@ -4,7 +4,7 @@ from .models import Day  # استيراد نموذج يوم الشغل من ال
 from calendar import monthrange  # مكتبة التقويم: تعطينا عدد أيام أي شهر (علشان نعرف الشهر بينتهي يوم كام)
 from datetime import date, timedelta  # date = تاريخ، و timedelta = مدة زمنية (نضيف بها أيام على تاريخ)
 
-DEFAULTS = {"price": 1.3, "kmh": 25, "l100": 8.5, "fuel": 0.229}  # القيم الافتراضية للإعدادات
+DEFAULTS = {"price": 1.3, "kmh": 25, "l100": 8.5, "fuel": 0.229, "monthly_goal": 0.0}  # القيم الافتراضية للإعدادات
 
 
 def get_setting(key):  # قراءة قيمة إعداد من جدول Setting، مع الرجوع للقيمة الافتراضية عند عدم وجوده

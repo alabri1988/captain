@@ -455,6 +455,23 @@
         </div>
 
         <div class="card">
+            <h2>الهدف الشهري</h2>
+            <p class="hint">هدف صافي للشهر · التوقع يقول ماذا سيحدث، والهدف يقيس قربك من رقم تريده</p>
+            <div class="stats">
+                <div class="stat"><div class="label">الهدف</div><div class="value">{{ goal.goal|floatformat:2 }} <span class="unit">ريال</span></div></div>
+                <div class="stat"><div class="label">الحالي</div><div class="value">{{ goal.current|floatformat:2 }} <span class="unit">ريال</span></div></div>
+                <div class="stat"><div class="label">التقدم</div><div class="value">{{ goal.progress }}%</div></div>
+                <div class="stat"><div class="label">المتبقي</div><div class="value">{{ goal.remaining|floatformat:2 }} <span class="unit">ريال</span></div></div>
+                <div class="stat"><div class="label">الأيام المتبقية</div><div class="value">{{ goal.remaining_days }}</div></div>
+                <div class="stat"><div class="label">المطلوب/يوم</div><div class="value">{{ goal.required_avg|floatformat:2 }} <span class="unit">ريال</span></div></div>
+                <div class="stat"><div class="label">الحالة</div><div class="value">{{ goal.status }}</div></div>
+            </div>
+            <div style="background:#e4e9eb;border-radius:999px;height:14px;overflow:hidden;margin-top:10px;">
+                <div style="background:var(--teal);height:100%;width:{{ goal.progress }}%;"></div>
+            </div>
+        </div>
+
+        <div class="card">
             <h2>توقع ديسمبر</h2>
             <p class="hint">متوسط الصافي لكل يوم عمل × الأيام المتبقية</p>
             <div class="stats">
