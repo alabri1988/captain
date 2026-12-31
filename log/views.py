@@ -266,7 +266,12 @@ def dashboard(request):
         cal_year=cal_year, cal_month=cal_month, cal_grid=cal_grid,
         cal_month_name=_cal.month_name[cal_month], cal_net_min=net_min, cal_net_max=net_max,
         top5=sorted(data, key=lambda r: r["net"], reverse=True)[:5],
-        bottom5=sorted(data, key=lambda r: r["net"])[:5]))
+        bottom5=sorted(data, key=lambda r: r["net"])[:5],
+        unit=dict(
+            income_per_order=round(t["income"] / t["orders"], 2) if t["orders"] else 0,
+            fuel_per_order=round(t["fuel"] / t["orders"], 2) if t["orders"] else 0,
+            net_per_order=round(t["net"] / t["orders"], 2) if t["orders"] else 0,
+        )))
 
 def dashboard_excel(request):
     data = rows()

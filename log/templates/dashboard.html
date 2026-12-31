@@ -642,6 +642,16 @@
         </div>
 
         <div class="card">
+            <h2>مؤشرات كل طلب</h2>
+            <p class="hint">ربحية التوصيلة (Unit Economics) للمدة المختارة</p>
+            <div class="stats">
+                <div class="stat"><div class="label">الدخل لكل طلب</div><div class="value">{{ unit.income_per_order|floatformat:2 }} <span class="unit">ريال</span></div></div>
+                <div class="stat"><div class="label">البترول لكل طلب</div><div class="value">{{ unit.fuel_per_order|floatformat:2 }} <span class="unit">ريال</span></div></div>
+                <div class="stat"><div class="label">الصافي لكل طلب</div><div class="value">{{ unit.net_per_order|floatformat:2 }} <span class="unit">ريال</span></div></div>
+            </div>
+        </div>
+
+        <div class="card">
             <h2>توقع ديسمبر</h2>
             <p class="hint">متوسط الصافي لكل يوم عمل × الأيام المتبقية</p>
             <div class="stats">
