@@ -204,7 +204,40 @@ def dashboard(request):
         weekdays=buckets, best_day=best, worst_day=worst,
         goal=goal_card, curve=curve))
 
-class SettingForm(forms.Form):
+def dashboard_excel(request):
+    data = rows()
+    year = request.GET.get("year")
+    month = request.GET.get("month")
+    if year:
+        data = [r for r in data if r["date"].year == int(year)]
+    if month:
+        data = [r for r in data if r["date"].month == int(month)]
+    t = calc.total(data)
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "الملخص"
+    ws.sheet_view.rightToLeft = True
+    ws.append(["العدد", "الساعات", "الطلبات", "الدخل", "البترول", "الصافي"])
+    ws.append([len(data), t["hours"], t["orders"], t["income"], t["fuel"], t["net"]])
+    ws2 = wb.create_sheet("الفترات")
+    ws2.sheet_view.rightToLeft = True
+    ws2.append(["الفترة", "الدخل", "الصافي", "البترول", "الطلبات", "الساعات", "موعد الصرف"])
+    for key, group in groupby(data, key=lambda r: calc.period(r["date"])):
+        items = list(group)
+        tt = calc.total(items)
+        y, m, start = key
+        end = {1: 10, 11: 20, 21: __import__("calendar").monthrange(y, m)[1]}[start]
+        if start == 1:
+            pay_date = date(y, m, 23)
+        elif start == 11:
+            pay_date = calc.next_month(date(y, m, 1), 3)
+        else:
+            pay_date = calc.next_month(date(y, m, 1), 13)
+        ws2.append([f"{start}-{end}/{m}-{y}", tt["income"], tt["net"], tt["fuel"], tt["orders"], tt["hours"], pay_date])
+    res = HttpResponse(content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    res["Content-Disposition"] = 'attachment; filename="dashboard-summary.xlsx"'
+    wb.save(res)
+    return res
     price = forms.FloatField(label="سعر الطلب", min_value=0)
     kmh = forms.FloatField(label="كم/ساعة", min_value=0)
     l100 = forms.FloatField(label="لتر/100كم", min_value=0)

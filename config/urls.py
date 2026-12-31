@@ -4,6 +4,7 @@ urlpatterns = [
     path("", views.index),
     path("delete/<str:day>/", views.delete),
     path("excel/", views.excel),
+    path("dashboard/excel/", views.dashboard_excel),
     path("dashboard/", views.dashboard),
     path("settings/", views.settings),
 ]
