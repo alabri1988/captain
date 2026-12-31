@@ -480,6 +480,17 @@
         </div>
 
         <div class="card">
+            <h2>الأسعار المعتمدة</h2>
+            <p class="hint">الثوابت المستخدمة فعلاً في الحساب · <a href="/settings/">تعديل من صفحة الإعدادات</a></p>
+            <div class="stats">
+                <div class="stat"><div class="label">سعر الطلب</div><div class="value">{{ rates.price|floatformat:2 }} <span class="unit">ريال/طلب</span></div></div>
+                <div class="stat"><div class="label">كم/ساعة</div><div class="value">{{ rates.kmh|floatformat:1 }} <span class="unit">كم/ساعة</span></div></div>
+                <div class="stat"><div class="label">لتر/100كم</div><div class="value">{{ rates.l100|floatformat:1 }} <span class="unit">لتر/100 كم</span></div></div>
+                <div class="stat"><div class="label">سعر اللتر</div><div class="value">{{ rates.fuel|floatformat:3 }} <span class="unit">ريال/لتر</span></div></div>
+            </div>
+        </div>
+
+        <div class="card">
             <h2>توقع ديسمبر</h2>
             <p class="hint">متوسط الصافي لكل يوم عمل × الأيام المتبقية</p>
             <div class="stats">

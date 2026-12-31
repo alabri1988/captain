@@ -213,13 +213,21 @@ def dashboard(request):
         cum_pts = ma_pts = ""
     curve = dict(cum=cum_pts, ma=ma_pts, w=w, h=h)
 
+    # بطاقة «الأسعار المعتمدة»: الثوابت المستخدمة فعلياً في الحساب مع رابط للإعدادات
+    rates = {
+        "price": calc.get_setting("price"),
+        "kmh": calc.get_setting("kmh"),
+        "l100": calc.get_setting("l100"),
+        "fuel": calc.get_setting("fuel"),
+    }
+
     return render(request, "dashboard.html", dict(
         total=total, years=years,
         selected_year=year or "", selected_month=month or "",
         months_list=range(1, 13), count=len(data), periods=periods,
         payout=payout, accounts=accounts, forecast=forecast,
         weekdays=buckets, best_day=best, worst_day=worst,
-        goal=goal_card, curve=curve))
+        goal=goal_card, curve=curve, rates=rates))
 
 def dashboard_excel(request):
     data = rows()
