@@ -27,8 +27,21 @@ def rows():  # تعريف دالة rows: تجهز كل أيام الشغل من 
 def index(request):  # تعريف الصفحة الرئيسية: تستقبل طلب الزائر (request) وتعرض الجدول والنموذج أو تحفظ يومًا / دفعة تجديد
     today = timezone.localdate()  # تاريخ اليوم الحالي (بدون وقت) حسب المنطقة الزمنية للسيرفر
     edit_date = request.GET.get("date")  # تاريخ للتعديل يأتي من التقويم الشهري (اختياري)
-    initial_date = edit_date or today  # لو تم تمرير تاريخ من التقويم نستخدمه، وإلا التاريخ الحالي
-    day_form = DayForm(request.POST or None, initial={"date": initial_date})  # نموذج يوم الشغل
+    edit_day = request.GET.get("edit")  # تاريخ للتعديل (رابط «تعديل» من الجدول)
+    if edit_day:
+        edit_date = edit_day
+    all_data = rows()  # نجلب كل الأيام المحسوبة من قاعدة البيانات
+    edit_record = None
+    if edit_date:
+        try:
+            edit_record = next((r for r in all_data if str(r["date"]) == edit_date), None)
+        except Exception:
+            pass
+    if edit_record:
+        initial = {"date": edit_record["date"], "hours": edit_record["hours"], "orders": edit_record["orders"], "details": edit_record.get("details", "")}
+    else:
+        initial = {"date": edit_date or today}
+    day_form = DayForm(request.POST or None, initial=initial)  # نموذج يوم الشغل
     if request.method == "POST":  # طلب إرسال: يوم شغل جديد/معدل
         if day_form.is_valid():  # يوم شغل جديد/معدل
             v = day_form.cleaned_data  # البيانات النظيفة والمتحقق منها من النموذج (تحويل النصوص لأنواع صحيحة)
@@ -37,7 +50,7 @@ def index(request):  # تعريف الصفحة الرئيسية: تستقبل ط
             return redirect("/")  # بعد الحفظ نعيد توجيه المتصفح لصفحة الرابط الرئيسي "/" لتحديث العرض (تفادي إعادة الإرسال عند التحديث)
     year = request.GET.get("year")  # سنة الفلترة (اختيارية) من رابط GET
     month = request.GET.get("month")  # شهر الفلترة (اختيارية) من رابط GET
-    data = rows()  # في حالة GET (عرض فقط): نجلب كل الأيام المحسوبة من دالة rows
+    data = all_data  # في حالة GET (عرض فقط): نجلب كل الأيام المحسوبة من دالة rows
     if year:  # إذا تم تحديد سنة: نفلتر السجلات لتلك السنة
         data = [r for r in data if r["date"].year == int(year)]
     if month:  # إذا تم تحديد شهر: نفلتر السجلات لذلك الشهر
@@ -45,7 +58,8 @@ def index(request):  # تعريف الصفحة الرئيسية: تستقبل ط
     years = sorted({d.date.year for d in Day.objects.all()})  # قائمة السنوات المتوفرة في قاعدة البيانات (للقوائم المنسدلة)
     return render(request, "index.html", dict(
         form=day_form, data=data, all=calc.total(data),
-        years=years, selected_year=year or "", selected_month=month or "", months_list=range(1, 13)))
+        years=years, selected_year=year or "", selected_month=month or "", months_list=range(1, 13),
+        edit_date=edit_date or edit_day))
 
 @require_POST  # ديكوريتر: يمنع فتح دالة الحذف إلا بطلب POST (لأمان الحذف وحمايته من الروابط العشوائية)
 def delete(request, day):  # دالة حذف يوم واحد: day هو التاريخ القادم من الرابط كنص مثل 2026-12-01
@@ -58,6 +72,12 @@ def excel(request):  # دالة تصدير إكسل: تستقبل الطلب و�
     ws.sheet_view.rightToLeft = True  # ضبط اتجاه الورقة من اليمين لليسار لتناسب العربية
     ws.append(["التاريخ", "الساعات", "الطلبات", "التفاصيل", "كم", "اللترات", "البترول", "الدخل", "الصافي", "متوسط الساعة"])  # عناوين أعمدة الورقة
     data = rows()  # نجلب كل الأيام المحسوبة جاهزة (نفس دالة العرض في الصفحة)
+    year = request.GET.get("year")
+    month = request.GET.get("month")
+    if year:
+        data = [r for r in data if r["date"].year == int(year)]
+    if month:
+        data = [r for r in data if r["date"].month == int(month)]
     for r in data:  # نلف على كل سجل يومي لكتابة صف في الإكسل
         ws.append([r["date"], r["hours"], r["orders"], r["details_display"], r["km"], r["liters"], r["fuel"], r["income"], r["net"], r["per_hour"]])
     ws.append(["المجموع", calc.total(data)["hours"], calc.total(data)["orders"], "—", calc.total(data)["km"], calc.total(data)["liters"], calc.total(data)["fuel"], calc.total(data)["income"], calc.total(data)["net"], "—"])

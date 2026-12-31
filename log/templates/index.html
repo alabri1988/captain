@@ -287,6 +287,22 @@
         }
         .del-btn:hover { filter: brightness(1.06); }
 
+        .edit-btn {
+            font: inherit;
+            cursor: pointer;
+            border: 0;
+            border-radius: 8px;
+            padding: 5px 11px;
+            font-size: .85rem;
+            background: linear-gradient(135deg, #12506b, #0f766e);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(18, 80, 107, .35);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+        }
+        .edit-btn:hover { filter: brightness(1.06); }
+
         .empty { text-align: center; color: var(--muted); padding: 40px 0; }
 
         .summary {
@@ -387,6 +403,7 @@
                 </label>
                 <button type="submit">تطبيق الفلترة</button>
                 <a class="reset" href="/">إعادة ضبط</a>
+                <a class="reset" href="/excel/?year={{ selected_year }}&month={{ selected_month }}">تصدير Excel</a>
             </form>
         </div>
 
@@ -423,10 +440,13 @@
                             <td>{{ r.net|floatformat:3 }} ريال</td>
                             <td>{{ r.per_hour|floatformat:3 }} ريال/ساعة</td>
                             <td>
-                                <form method="post" action="/delete/{{ r.date|date:'Y-m-d' }}/" onsubmit="return confirm('تأكيد حذف السجل؟')">
-                                    {% csrf_token %}
-                                    <button type="submit" class="del-btn">حذف</button>
-                                </form>
+                                <div style="display:flex;gap:6px;justify-content:center;">
+                                    <a href="/?edit={{ r.date|date:'Y-m-d' }}" class="edit-btn">تعديل</a>
+                                    <form method="post" action="/delete/{{ r.date|date:'Y-m-d' }}/" onsubmit="return confirm('تأكيد حذف السجل؟')" style="margin:0;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="del-btn">حذف</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                         {% endfor %}
