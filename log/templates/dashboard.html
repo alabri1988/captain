@@ -269,6 +269,61 @@
             .hero { background: #f2f2f2; color: #000; }
             .hero h1, .hero p, .chip { color: #000; text-shadow: none; }
         }
+
+        /* تقويم شهري */
+        .cal {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin-top: 10px;
+        }
+        .cal-head {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin-bottom: 6px;
+            font-size: .8rem;
+            font-weight: 700;
+            color: var(--muted);
+        }
+        .cal-day {
+            aspect-ratio: 1;
+            border-radius: 10px;
+            font-size: .75rem;
+            font-weight: 700;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform .1s ease, box-shadow .1s ease, border-color .1s ease;
+        }
+        .cal-day:hover { transform: scale(1.05); box-shadow: 0 4px 10px rgba(0,0,0,.12); }
+        .cal-day.empty { background: #f4f9fa; border-color: var(--line); color: var(--muted); cursor: default; }
+        .cal-day.empty:hover { transform: none; box-shadow: none; }
+        .cal-day.has-record { color: #fff; }
+        .cal-day.zero-orders::after { content: "⚠"; font-size: .7rem; margin-top: 2px; }
+        .cal-day.today { box-shadow: inset 0 0 0 2px #fff; border-color: #fff; }
+        .cal-day .day-num { font-size: .78rem; }
+        .cal-day .day-net { font-size: .62rem; opacity: .9; }
+        .cal-legend {
+            display: flex;
+            gap: 14px;
+            margin-top: 8px;
+            font-size: .78rem;
+            color: var(--muted);
+            flex-wrap: wrap;
+        }
+        .cal-swatch {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .cal-swatch span {
+            width: 14px; height: 14px; border-radius: 4px; display: inline-block;
+        }
     </style>
 </head>
 <body>
@@ -487,6 +542,36 @@
                 <div class="stat"><div class="label">كم/ساعة</div><div class="value">{{ rates.kmh|floatformat:1 }} <span class="unit">كم/ساعة</span></div></div>
                 <div class="stat"><div class="label">لتر/100كم</div><div class="value">{{ rates.l100|floatformat:1 }} <span class="unit">لتر/100 كم</span></div></div>
                 <div class="stat"><div class="label">سعر اللتر</div><div class="value">{{ rates.fuel|floatformat:3 }} <span class="unit">ريال/لتر</span></div></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>التقويم الشهري</h2>
+            <p class="hint">شبكة أيام الشهر ملونة حسب الصافي (مقياس لوني) · اضغط اليوم لعرض/تعديل سجله · ⚠ صفر طلبات</p>
+            <div class="cal-head">
+                <div>السبت</div><div>الأحد</div><div>الاثنين</div><div>الثلاثاء</div><div>الأربعاء</div><div>الخميس</div><div>الجمعة</div>
+            </div>
+            <div class="cal">
+                {% for week in cal_grid %}
+                {% for d in week %}
+                {% if d is None %}
+                <div class="cal-day empty"></div>
+                {% else %}
+                <a href="/?date={{ d.day|date:'Y-m-d' }}" class="cal-day {% if d.has_record %}has-record{% endif %}{% if d.zero_orders %} zero-orders{% endif %}{% if d.is_today %} today{% endif %}" style="background: rgba(15, 118, 110, {{ d.ratio }}); color: {% if d.ratio < 0.45 %}#12303a{% else %}#fff{% endif %};">
+                    <div class="day-num">{{ d.day }}</div>
+                    {% if d.has_record %}
+                    <div class="day-net">{{ d.net|floatformat:2 }} ريال</div>
+                    {% else %}
+                    <div class="day-net" style="opacity:.5;">—</div>
+                    {% endif %}
+                </a>
+                {% endif %}
+                {% endfor %}
+                {% endfor %}
+            </div>
+            <div class="cal-legend">
+                <div class="cal-swatch"><span style="background:#fdf0d8;"></span> أقل صافي ({{ cal_net_min|floatformat:2 }})</div>
+                <div class="cal-swatch"><span style="background:#0f766e;"></span> أعلى صافي ({{ cal_net_max|floatformat:2 }})</div>
             </div>
         </div>
 

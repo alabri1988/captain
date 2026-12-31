@@ -26,7 +26,9 @@ def rows():  # تعريف دالة rows: تجهز كل أيام الشغل من 
 
 def index(request):  # تعريف الصفحة الرئيسية: تستقبل طلب الزائر (request) وتعرض الجدول والنموذج أو تحفظ يومًا / دفعة تجديد
     today = timezone.localdate()  # تاريخ اليوم الحالي (بدون وقت) حسب المنطقة الزمنية للسيرفر
-    day_form = DayForm(request.POST or None, initial={"date": today})  # نموذج يوم الشغل
+    edit_date = request.GET.get("date")  # تاريخ للتعديل يأتي من التقويم الشهري (اختياري)
+    initial_date = edit_date or today  # لو تم تمرير تاريخ من التقويم نستخدمه، وإلا التاريخ الحالي
+    day_form = DayForm(request.POST or None, initial={"date": initial_date})  # نموذج يوم الشغل
     if request.method == "POST":  # طلب إرسال: يوم شغل جديد/معدل
         if day_form.is_valid():  # يوم شغل جديد/معدل
             v = day_form.cleaned_data  # البيانات النظيفة والمتحقق منها من النموذج (تحويل النصوص لأنواع صحيحة)
@@ -221,13 +223,48 @@ def dashboard(request):
         "fuel": calc.get_setting("fuel"),
     }
 
+    # تقويم شهري: شبكة 7×5 لأيام الشهر المحدد (أو الشهر الحالي افتراضياً)
+    import calendar as _cal
+    cal_year = int(year) if year else today.year
+    cal_month = int(month) if month else today.month
+    cal_data_by_day = {r["date"].day: r for r in data if r["date"].year == cal_year and r["date"].month == cal_month}
+    nets = [r["net"] for r in cal_data_by_day.values() if r["net"] is not None]
+    net_min = min(nets) if nets else 0
+    net_max = max(nets) if nets else 0
+    net_range = net_max - net_min or 1
+    month_weeks = _cal.monthcalendar(cal_year, cal_month)
+    cal_grid = []
+    for week in month_weeks:
+        week_days = []
+        for day in week:
+            if day == 0:
+                week_days.append(None)
+            else:
+                r = cal_data_by_day.get(day)
+                is_today = (day == today.day and cal_year == today.year and cal_month == today.month)
+                if r:
+                    ratio = (r["net"] - net_min) / net_range
+                    week_days.append({
+                        "day": day, "net": r["net"], "orders": r["orders"],
+                        "ratio": round(max(0.15, ratio), 2), "is_today": is_today,
+                        "has_record": True, "zero_orders": r["orders"] == 0,
+                    })
+                else:
+                    week_days.append({
+                        "day": day, "net": 0, "orders": 0, "ratio": 0,
+                        "is_today": is_today, "has_record": False, "zero_orders": False,
+                    })
+        cal_grid.append(week_days)
+
     return render(request, "dashboard.html", dict(
         total=total, years=years,
         selected_year=year or "", selected_month=month or "",
         months_list=range(1, 13), count=len(data), periods=periods,
         payout=payout, accounts=accounts, forecast=forecast,
         weekdays=buckets, best_day=best, worst_day=worst,
-        goal=goal_card, curve=curve, rates=rates))
+        goal=goal_card, curve=curve, rates=rates,
+        cal_year=cal_year, cal_month=cal_month, cal_grid=cal_grid,
+        cal_month_name=_cal.month_name[cal_month], cal_net_min=net_min, cal_net_max=net_max))
 
 def dashboard_excel(request):
     data = rows()
