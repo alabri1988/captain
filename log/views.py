@@ -264,7 +264,9 @@ def dashboard(request):
         weekdays=buckets, best_day=best, worst_day=worst,
         goal=goal_card, curve=curve, rates=rates,
         cal_year=cal_year, cal_month=cal_month, cal_grid=cal_grid,
-        cal_month_name=_cal.month_name[cal_month], cal_net_min=net_min, cal_net_max=net_max))
+        cal_month_name=_cal.month_name[cal_month], cal_net_min=net_min, cal_net_max=net_max,
+        top5=sorted(data, key=lambda r: r["net"], reverse=True)[:5],
+        bottom5=sorted(data, key=lambda r: r["net"])[:5]))
 
 def dashboard_excel(request):
     data = rows()

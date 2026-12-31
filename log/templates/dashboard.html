@@ -324,6 +324,27 @@
         .cal-swatch span {
             width: 14px; height: 14px; border-radius: 4px; display: inline-block;
         }
+
+        /* أفضل وأسوأ 5 أيام */
+        .rank-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .rank-list li {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr 2fr;
+            gap: 6px;
+            padding: 6px 8px;
+            border-bottom: 1px solid var(--line);
+            font-size: .85rem;
+        }
+        .rank-list li:last-child { border-bottom: 0; }
+        .rank-list li:nth-child(odd) { background: #f4f9fa; }
+        .rank-list li span:nth-child(2) { color: #0f766e; font-weight: 700; }
+        .rank-list li span:nth-child(3) { color: #1f5f8b; }
+        .rank-list li span:nth-child(4) { color: #5b3f92; }
+
     </style>
 </head>
 <body>
@@ -576,6 +597,51 @@
         </div>
 
         <div class="card">
+            <h2>أفضل وأسوأ 5 أيام</h2>
+            <p class="hint">أعلى وأدنى 5 أيام صافي مع التاريخ والطلبات والساعات والملاحظات · انقر على رأس العمود للفرز</p>
+            <div style="display:flex;gap:14px;flex-wrap:wrap;">
+                <div style="flex:1;min-width:240px;" data-list="top5">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                        <h3 style="margin:0;font-size:1rem;color:#0f766e;">أفضل 5 أيام</h3>
+                        <span class="sort-btn" data-field="net" data-list="top5" style="cursor:pointer;font-size:.7rem;color:var(--muted);">فرز ↕</span>
+                    </div>
+                    <ol class="rank-list" id="top5-list">
+                        {% for r in top5 %}
+                        <li>
+                            <span>{{ r.date|date:"d/m/Y" }}</span>
+                            <span>{{ r.net|floatformat:2 }} ريال</span>
+                            <span>{{ r.orders }} طلب</span>
+                            <span>{{ r.hours|floatformat:1 }} ساعة</span>
+                            <span style="font-size:.78rem;color:var(--muted);">{{ r.details_display }}</span>
+                        </li>
+                        {% empty %}
+                        <li style="color:var(--muted);">لا توجد بيانات</li>
+                        {% endfor %}
+                    </ol>
+                </div>
+                <div style="flex:1;min-width:240px;" data-list="bottom5">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                        <h3 style="margin:0;font-size:1rem;color:#b03a32;">أسوأ 5 أيام</h3>
+                        <span class="sort-btn" data-field="net" data-list="bottom5" style="cursor:pointer;font-size:.7rem;color:var(--muted);">فرز ↕</span>
+                    </div>
+                    <ol class="rank-list" id="bottom5-list">
+                        {% for r in bottom5 %}
+                        <li>
+                            <span>{{ r.date|date:"d/m/Y" }}</span>
+                            <span>{{ r.net|floatformat:2 }} ريال</span>
+                            <span>{{ r.orders }} طلب</span>
+                            <span>{{ r.hours|floatformat:1 }} ساعة</span>
+                            <span style="font-size:.78rem;color:var(--muted);">{{ r.details_display }}</span>
+                        </li>
+                        {% empty %}
+                        <li style="color:var(--muted);">لا توجد بيانات</li>
+                        {% endfor %}
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
             <h2>توقع ديسمبر</h2>
             <p class="hint">متوسط الصافي لكل يوم عمل × الأيام المتبقية</p>
             <div class="stats">
@@ -605,5 +671,24 @@
         </div>
         {% endif %}
     </div>
+
+    <script>
+    document.querySelectorAll('.sort-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const listId = btn.dataset.list;
+            const field = btn.dataset.field;
+            const list = document.getElementById(listId + '-list');
+            const items = Array.from(list.querySelectorAll('li:not([style*="لا توجد بيانات"])'));
+            const dir = btn.dataset.dir === 'asc' ? -1 : 1;
+            items.sort((a, b) => {
+                const av = parseFloat(a.children[1].textContent) || 0;
+                const bv = parseFloat(b.children[1].textContent) || 0;
+                return (av - bv) * dir;
+            });
+            items.forEach(it => list.appendChild(it));
+            btn.dataset.dir = dir === 1 ? 'asc' : 'desc';
+        });
+    });
+    </script>
 </body>
 </html>
