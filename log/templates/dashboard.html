@@ -567,6 +567,15 @@
         </div>
 
         <div class="card">
+            <h2>تقسيم الحسابين (الدفعة الحالية)</h2>
+            <p class="hint">نتيجة split_accounts() — تقسيم المتبقي (left) على الحساب الأول والثاني</p>
+            <div class="stats">
+                <div class="stat"><div class="label">الحساب الأول</div><div class="value">{{ accounts.0|floatformat:2 }} <span class="unit">ريال</span></div></div>
+                <div class="stat"><div class="label">الحساب الثاني</div><div class="value">{{ accounts.1|floatformat:2 }} <span class="unit">ريال</span></div></div>
+            </div>
+        </div>
+
+        <div class="card">
             <h2>التقويم الشهري</h2>
             <p class="hint">شبكة أيام الشهر ملونة حسب الصافي (مقياس لوني) · اضغط اليوم لعرض/تعديل سجله · ⚠ صفر طلبات</p>
             <div class="cal-head">
