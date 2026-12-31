@@ -169,13 +169,40 @@ def dashboard(request):
     goal_card = dict(goal=goal, current=cm_net, progress=round(progress, 1), remaining=round(goal - cm_net, 2),
                      remaining_days=remaining_days, required_avg=round(required_avg, 2), status=status)
 
+    # منحنى الصافي التراكمي + متوسط متحرك 7 أيام
+    sorted_data = sorted(data, key=lambda r: r["date"])
+    cum = []
+    running = 0
+    for r in sorted_data:
+        running += r["net"]
+        cum.append((r["date"], running))
+    ma = []
+    for i, r in enumerate(sorted_data):
+        window = sorted_data[max(0, i - 6):i + 1]
+        ma.append((r["date"], sum(x["net"] for x in window) / len(window)))
+    # scale to 0..100 width/height
+    if cum:
+        ys = [y for _, y in cum] + [y for _, y in ma]
+        ymin, ymax = min(ys), max(ys)
+        rng = ymax - ymin or 1
+        w, h = 600, 180
+        def pt(i, y):
+            x = i / (len(sorted_data) - 1) * w if len(sorted_data) > 1 else w / 2
+            yy = h - (y - ymin) / rng * h
+            return f"{x:.1f},{yy:.1f}"
+        cum_pts = " ".join(pt(i, y) for i, (_, y) in enumerate(cum))
+        ma_pts = " ".join(pt(i, y) for i, (_, y) in enumerate(ma))
+    else:
+        cum_pts = ma_pts = ""
+    curve = dict(cum=cum_pts, ma=ma_pts, w=w, h=h)
+
     return render(request, "dashboard.html", dict(
         total=total, years=years,
         selected_year=year or "", selected_month=month or "",
         months_list=range(1, 13), count=len(data), periods=periods,
         payout=payout, accounts=accounts, forecast=forecast,
         weekdays=buckets, best_day=best, worst_day=worst,
-        goal=goal_card))
+        goal=goal_card, curve=curve))
 
 class SettingForm(forms.Form):
     price = forms.FloatField(label="سعر الطلب", min_value=0)

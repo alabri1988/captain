@@ -484,6 +484,17 @@
             </div>
         </div>
 
+        {% if curve.cum %}
+        <div class="card">
+            <h2>الصافي التراكمي</h2>
+            <p class="hint">منحنى الصافي التراكمي (أزرق) + متوسط متحرك 7 أيام (كهرماني)</p>
+            <svg viewBox="0 0 {{ curve.w }} {{ curve.h }}" width="100%" height="{{ curve.h }}" style="background:#f8fbfb;border-radius:12px;">
+                <polyline points="{{ curve.cum }}" fill="none" stroke="#12506b" stroke-width="2.5"/>
+                <polyline points="{{ curve.ma }}" fill="none" stroke="#f2a81d" stroke-width="2.5"/>
+            </svg>
+        </div>
+        {% endif %}
+
         {% if count == 0 %}
         <div class="card empty">
             <p>لا توجد سجلات للفترة المحددة.</p>
