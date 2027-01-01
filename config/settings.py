@@ -25,9 +25,24 @@ def _load_secret_key():
     return key
 
 
+def _env_bool(name, default=False):
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() in ("1", "true", "yes", "on")
+
+
+def _env_list(name, default=()):
+    value = os.environ.get(name)
+    if value is None or not value.strip():
+        return list(default)
+    return [item.strip() for item in value.split(",") if item.strip()]
+
+
 SECRET_KEY = _load_secret_key()
-DEBUG = True  # وضع التطوير (للتشغيل على جهازك فقط)
-ALLOWED_HOSTS = ["127.0.0.1", "localhost", "testserver"]  # المضيفون المسموحون بالوصول للتطبيق
+DEBUG = _env_bool("DEBUG", False)
+ALLOWED_HOSTS = _env_list("ALLOWED_HOSTS", ("127.0.0.1", "localhost", "testserver"))
+CSRF_TRUSTED_ORIGINS = _env_list("CSRF_TRUSTED_ORIGINS")
 INSTALLED_APPS = ["log"]  # تطبيق log هو التطبيق الرئيسي للنظام
 MIDDLEWARE = ["django.middleware.common.CommonMiddleware", "django.middleware.csrf.CsrfViewMiddleware"]  # وسطاء Django (CSRF وCommon)
 ROOT_URLCONF = "config.urls"  # ملف توجيه الروابط الرئيسي

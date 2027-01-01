@@ -1,4 +1,5 @@
 import io
+import json
 import os
 import subprocess
 import sys
@@ -40,6 +41,45 @@ class SecretKeyEnvironmentTests(TestCase):
             cwd=Path(__file__).resolve().parents[1],
             env=env, capture_output=True, text=True, check=True)
         self.assertEqual(result.stdout.strip(), "test-secret-key-123")
+
+
+class DeploymentSettingsTests(TestCase):
+    probe = (
+        "import os, json; "
+        "os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings'); "
+        "import django; django.setup(); "
+        "from django.conf import settings; "
+        "print(json.dumps(settings.DEBUG)); "
+        "print(json.dumps(settings.ALLOWED_HOSTS)); "
+        "print(json.dumps(settings.CSRF_TRUSTED_ORIGINS))"
+    )
+
+    def _probe(self, **env_vars):
+        env = {k: v for k, v in os.environ.items() if k not in ("DEBUG", "ALLOWED_HOSTS", "CSRF_TRUSTED_ORIGINS")}
+        env.update({k: str(v) for k, v in env_vars.items()})
+        result = subprocess.run(
+            [sys.executable, "-c", self.probe],
+            cwd=Path(__file__).resolve().parents[1],
+            env=env, capture_output=True, text=True, check=True)
+        return [json.loads(line) for line in result.stdout.strip().splitlines()]
+
+    def test_debug_defaults_false(self):
+        debug, hosts, origins = self._probe()
+        self.assertFalse(debug)
+        self.assertEqual(hosts, ["127.0.0.1", "localhost", "testserver"])
+        self.assertEqual(origins, [])
+
+    def test_debug_can_be_enabled(self):
+        self.assertTrue(self._probe(DEBUG="true")[0])
+        self.assertFalse(self._probe(DEBUG="0")[0])
+
+    def test_allowed_hosts_from_env(self):
+        _, hosts, _ = self._probe(ALLOWED_HOSTS="example.com, www.example.com")
+        self.assertEqual(hosts, ["example.com", "www.example.com"])
+
+    def test_csrf_trusted_origins_from_env(self):
+        _, _, origins = self._probe(CSRF_TRUSTED_ORIGINS="https://example.com,https://www.example.com")
+        self.assertEqual(origins, ["https://example.com", "https://www.example.com"])
 
 
 class DashboardExcelExportTests(TestCase):
