@@ -1,3 +1,4 @@
+import calendar
 import math
 from datetime import date, datetime, timedelta  # استيراد التاريخ ومدة زمنية
 from itertools import groupby  # استيراد groupby: تجمّع السجلات المتجاورة المتشابهة في مجموعات
@@ -67,8 +68,16 @@ class ExpenseForm(forms.Form):
         return cleaned
 
 def rows():  # تعريف دالة rows: تجهز كل أيام الشغل من قاعدة البيانات محسوبة وجاهزة للعرض أو التصدير
-    data = [calc.row(d) for d in Day.objects.order_by("date")]  # نجلب كل سجلات Day مرتبة بالتاريخ تصاعديًا، ونحول كل يوم بسطر calc.row إلى سجل حسابي (كم/لitres/صافي...)
+    data = [calc.row(d) for d in Day.objects.order_by("date")]  # نجلب كل سجلات Day مرتبة بالتاريخ تصاعديًا، ونحول كل يوم بسطر calc.row إلى سجل حسابي (كم/لترات/صافي...)
     return data  # نرجع القائمة كلها
+
+
+def filter_by_year_month(data, year=None, month=None):
+    if year:
+        data = [r for r in data if r["date"].year == int(year)]
+    if month:
+        data = [r for r in data if r["date"].month == int(month)]
+    return data
 
 def index(request):  # تعريف الصفحة الرئيسية: تستقبل طلب الزائر (request) وتعرض الجدول والنموذج أو تحفظ يومًا / دفعة تجديد
     today = timezone.localdate()  # تاريخ اليوم الحالي (بدون وقت) حسب المنطقة الزمنية للسيرفر
@@ -94,14 +103,9 @@ def index(request):  # تعريف الصفحة الرئيسية: تستقبل ط
             Day.objects.update_or_create(date=v["date"], defaults=dict(  # الحفظ أو التحديث: ابحث عن يوم بنفس التاريخ؛ لو موجود حدّثه، ولو غير موجود أنشئ سجلًا جديدًا
                 hours=v["hours"], orders=v["orders"], details=v.get("details", "")))  # القيم المحفوظة: ساعات العمل وعدد الطلبات والتفاصيل من النموذج
             return redirect("/")  # بعد الحفظ نعيد توجيه المتصفح لصفحة الرابط الرئيسي "/" لتحديث العرض (تفادي إعادة الإرسال عند التحديث)
-    today = timezone.localdate()
     year = request.GET.get("year") or str(today.year)
     month = request.GET.get("month") or str(today.month)
-    data = all_data  # في حالة GET (عرض فقط): نجلب كل الأيام المحسوبة من دالة rows
-    if year:  # إذا تم تحديد سنة: نفلتر السجلات لتلك السنة
-        data = [r for r in data if r["date"].year == int(year)]
-    if month:  # إذا تم تحديد شهر: نفلتر السجلات لذلك الشهر
-        data = [r for r in data if r["date"].month == int(month)]
+    data = filter_by_year_month(all_data, year, month)
     years = sorted({d.date.year for d in Day.objects.all()})  # قائمة السنوات المتوفرة في قاعدة البيانات (للقوائم المنسدلة)
     return render(request, "index.html", dict(
         form=day_form, data=data, all=calc.total(data),
@@ -141,11 +145,7 @@ def dashboard(request):  # دالة لوحة التحكم: تجمع الإحصا
     data = rows()  # جلب كل الأيام المحسوبة
     year = request.GET.get("year") or str(today.year)  # سنة التصفية (من الرابط أو الحالية)
     month = request.GET.get("month") or str(today.month)  # شهر التصفية (من الرابط أو الحالي)
-    if year:  # إذا حُددت سنة: فلترة السجلات لتلك السنة
-        data = [r for r in data if r["date"].year == int(year)]
-    if month:  # إذا حُدد شهر: فلترة السجلات لذلك الشهر
-        data = [r for r in data if r["date"].month == int(month)]
-    today = timezone.localdate()  # إعادة حساب تاريخ اليوم (لضمان الاتساق)
+    data = filter_by_year_month(data, year, month)
     total = calc.total(data)  # إجمالي السجلات المفلترة
     years = sorted({d.date.year for d in Day.objects.all()})  # قائمة السنوات المتوفرة
     all_data = rows()  # جلب كل الأيام (بدون تصفية) للحسابات (فترة حالية، توقع...)
@@ -156,8 +156,7 @@ def dashboard(request):  # دالة لوحة التحكم: تجمع الإحصا
     dec_data = [r for r in all_data if r["date"].year == today.year and r["date"].month == today.month]  # سجلات الشهر الحالي
     worked = len(dec_data)  # عدد الأيام المعمولة في الشهر
     avg_net = (sum(r["net"] for r in dec_data) / worked) if worked else 0  # متوسط الصافي في اليوم
-    import calendar as _calm  # مكتبة التقويم (لعدد أيام الشهر)
-    total_days_month = _calm.monthrange(today.year, today.month)[1]  # عدد أيام الشهر الحالي
+    total_days_month = calendar.monthrange(today.year, today.month)[1]  # عدد أيام الشهر الحالي
     remaining = total_days_month - (max((r["date"].day for r in dec_data), default=0))  # الأيام المتبقية (من آخر يوم معمول)
     projected = sum(r["net"] for r in dec_data) + avg_net * remaining  # التوقع (الصافي current + avg * remaining)
     forecast = dict(worked=worked, avg=avg_net, remaining=remaining, projected=projected,  # بطاقة التوقع
@@ -171,7 +170,7 @@ def dashboard(request):  # دالة لوحة التحكم: تجمع الإحصا
         items = list(group)
         t = calc.total(items)
         y, m, start = key
-        end = {1: 10, 11: 20, 21: __import__("calendar").monthrange(y, m)[1]}[start]
+        end = {1: 10, 11: 20, 21: calendar.monthrange(y, m)[1]}[start]
         # مصروفات الفترة: فقط المصروفات التي تقع داخل نطاق تواريخ الفترة
         period_start = date(y, m, start)
         period_end = date(y, m, end)
@@ -244,12 +243,10 @@ def dashboard(request):  # دالة لوحة التحكم: تجمع الإحصا
     best = max(active, key=lambda b: b["avg_net"]) if active else None  # أفضل يوم (أعلى متوسط صافي)
     worst = min(active, key=lambda b: b["avg_net"]) if active else None  # أسوأ يوم (أقل متوسط صافي)
 
-    # بطاقة «الهدف الشهري»
-    import calendar as _cal
     goal = calc.get_setting("monthly_goal")  # الهدف الشهري (صافي)
     cm_data = [r for r in all_data if r["date"].year == today.year and r["date"].month == today.month]  # سجلات الشهر الحالي
     cm_net = sum(r["net"] for r in cm_data)  # صافي الشهر الحالي
-    total_days = _cal.monthrange(today.year, today.month)[1]  # عدد أيام الشهر
+    total_days = calendar.monthrange(today.year, today.month)[1]  # عدد أيام الشهر
     remaining_days = total_days - today.day  # الأيام المتبقية
     progress = (cm_net / goal * 100) if goal else 0  # نسبة التقدم %
     required_avg = ((goal - cm_net) / remaining_days) if (goal and remaining_days > 0) else 0  # المطلوب في اليوم للوصول للهدف
@@ -294,7 +291,6 @@ def dashboard(request):  # دالة لوحة التحكم: تجمع الإحصا
     }
 
     # تقويم شهري: شبكة 7×5 لأيام الشهر المحدد (أو الشهر الحالي افتراضياً)
-    import calendar as _cal
     cal_year = int(year) if year else today.year
     cal_month = int(month) if month else today.month
     cal_data_by_day = {r["date"].day: r for r in data if r["date"].year == cal_year and r["date"].month == cal_month}
@@ -302,8 +298,8 @@ def dashboard(request):  # دالة لوحة التحكم: تجمع الإحصا
     net_min = min(nets) if nets else 0
     net_max = max(nets) if nets else 0
     net_range = net_max - net_min or 1
-    _cal.setfirstweekday(5)  # السبت أول يوم
-    month_weeks = _cal.monthcalendar(cal_year, cal_month)
+    calendar.setfirstweekday(5)  # السبت أول يوم
+    month_weeks = calendar.monthcalendar(cal_year, cal_month)
     cal_grid = []
     for week in month_weeks:
         week_days = []
@@ -335,7 +331,7 @@ def dashboard(request):  # دالة لوحة التحكم: تجمع الإحصا
         weekdays=buckets, best_day=best, worst_day=worst,
         goal=goal_card, curve=curve, rates=rates,
         cal_year=cal_year, cal_month=cal_month, cal_grid=cal_grid,
-        cal_month_name=_cal.month_name[cal_month], cal_net_min=net_min, cal_net_max=net_max,
+        cal_month_name=calendar.month_name[cal_month], cal_net_min=net_min, cal_net_max=net_max,
         top5=sorted(data, key=lambda r: r["net"], reverse=True)[:5],
         bottom5=sorted(data, key=lambda r: r["net"])[:5],
         unit=dict(
@@ -348,10 +344,7 @@ def dashboard_excel(request):
     data = rows()
     year = request.GET.get("year")
     month = request.GET.get("month")
-    if year:
-        data = [r for r in data if r["date"].year == int(year)]
-    if month:
-        data = [r for r in data if r["date"].month == int(month)]
+    data = filter_by_year_month(data, year, month)
     t = calc.total(data)
     wb = Workbook()
     ws = wb.active
@@ -366,7 +359,7 @@ def dashboard_excel(request):
         items = list(group)
         tt = calc.total(items)
         y, m, start = key
-        end = {1: 10, 11: 20, 21: __import__("calendar").monthrange(y, m)[1]}[start]
+        end = {1: 10, 11: 20, 21: calendar.monthrange(y, m)[1]}[start]
         if start == 1:
             pay_date = date(y, m, 23)
         elif start == 11:

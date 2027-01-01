@@ -1,6 +1,7 @@
-from django.urls import path  # path لتعريف مسار URL
+from django.urls import include, path  # path وinclude لتعريف مسارات URL
 from log import views  # استيراد views من تطبيق log
 urlpatterns = [
+    path("i18n/", include("django.conf.urls.i18n")),  # ترجمة اللغة
     path("", views.dashboard),  # الصفحة الرئيسية: dashboard
     path("dashboard/", views.dashboard),  # لوحة التحكم
     path("index/", views.index),  # صفحة الإدخال/العرض (index)

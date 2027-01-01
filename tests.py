@@ -1,4 +1,5 @@
 import os
+import re
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
@@ -11,7 +12,7 @@ django.setup()
 from datetime import date
 
 from django.db import IntegrityError
-from django.test import TestCase
+from django.test import Client, TestCase, override_settings
 
 from log import calc
 from log.models import Day, Expense, Setting
@@ -146,6 +147,26 @@ class PriceFromSettingsTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(int(Setting.objects.get(key="new_year").value), 2026)
         self.assertEqual(calc.price_for(date(2026, 6, 1)), 2.0)
+
+
+class ProductionCsrfTests(TestCase):
+    @override_settings(DEBUG=False, ALLOWED_HOSTS=["testserver"], CSRF_TRUSTED_ORIGINS=["https://trusted.example.com"])
+    def test_trusted_origin_allows_post(self):
+        client = Client(enforce_csrf_checks=True)
+        response = client.get("/settings/")
+        self.assertEqual(response.status_code, 200)
+        match = re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"', response.content.decode())
+        self.assertIsNotNone(match)
+        response = client.post(
+            "/settings/",
+            data={
+                "csrfmiddlewaretoken": match.group(1),
+                "price": "1.3", "kmh": "25", "l100": "8.5", "fuel": "0.229",
+                "new_year": "2027", "new_year_price": "1.1",
+            },
+            HTTP_ORIGIN="https://trusted.example.com",
+        )
+        self.assertEqual(response.status_code, 302)
 
 
 class FormValidationTests(TestCase):
