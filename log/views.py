@@ -48,8 +48,9 @@ def index(request):  # تعريف الصفحة الرئيسية: تستقبل ط
             Day.objects.update_or_create(date=v["date"], defaults=dict(  # الحفظ أو التحديث: ابحث عن يوم بنفس التاريخ؛ لو موجود حدّثه، ولو غير موجود أنشئ سجلًا جديدًا
                 hours=v["hours"], orders=v["orders"], details=v.get("details", "")))  # القيم المحفوظة: ساعات العمل وعدد الطلبات والتفاصيل من النموذج
             return redirect("/")  # بعد الحفظ نعيد توجيه المتصفح لصفحة الرابط الرئيسي "/" لتحديث العرض (تفادي إعادة الإرسال عند التحديث)
-    year = request.GET.get("year")  # سنة الفلترة (اختيارية) من رابط GET
-    month = request.GET.get("month")  # شهر الفلترة (اختيارية) من رابط GET
+    today = timezone.localdate()
+    year = request.GET.get("year") or str(today.year)
+    month = request.GET.get("month") or str(today.month)
     data = all_data  # في حالة GET (عرض فقط): نجلب كل الأيام المحسوبة من دالة rows
     if year:  # إذا تم تحديد سنة: نفلتر السجلات لتلك السنة
         data = [r for r in data if r["date"].year == int(year)]
@@ -90,9 +91,10 @@ def excel(request):  # دالة تصدير إكسل: تستقبل الطلب و�
     return res  # إرجاع ملف الإكسل للمتصفح لتنزيله
 
 def dashboard(request):
+    today = timezone.localdate()
     data = rows()
-    year = request.GET.get("year")
-    month = request.GET.get("month")
+    year = request.GET.get("year") or str(today.year)
+    month = request.GET.get("month") or str(today.month)
     if year:
         data = [r for r in data if r["date"].year == int(year)]
     if month:
@@ -105,10 +107,12 @@ def dashboard(request):
     current_items = [r for r in all_data if calc.period(r["date"]) == current_key]
     payout = calc.payout(current_items, current_key)
     accounts = calc.split_accounts(payout["left"])
-    dec_data = [r for r in all_data if r["date"].year == 2026 and r["date"].month == 12]
+    dec_data = [r for r in all_data if r["date"].year == today.year and r["date"].month == today.month]
     worked = len(dec_data)
     avg_net = (sum(r["net"] for r in dec_data) / worked) if worked else 0
-    remaining = 31 - (max((r["date"].day for r in dec_data), default=0))
+    import calendar as _calm
+    total_days_month = _calm.monthrange(today.year, today.month)[1]
+    remaining = total_days_month - (max((r["date"].day for r in dec_data), default=0))
     projected = sum(r["net"] for r in dec_data) + avg_net * remaining
     forecast = dict(worked=worked, avg=avg_net, remaining=remaining, projected=projected,
                    current=sum(r["net"] for r in dec_data),
@@ -141,7 +145,7 @@ def dashboard(request):
         best = max(items, key=lambda r: r["net"]) if items else None
         worst = min(items, key=lambda r: r["net"]) if items else None
         maxnet = max((r["net"] for r in items), default=1) or 1
-        avg_net = t["net"] / len(items) if items else 0
+        avg_net = total["net"] / len(items) if items else 0
         alerts = []
         for r in items:
             if r["orders"] == 0:
@@ -150,18 +154,18 @@ def dashboard(request):
                 alerts.append(f"يوم {r['date'].day}: صافي أقل من المتوسط")
         periods.append(dict(
             label=f"{start}-{end} / {m}-{y}",
-            income=t["income"],
-            net=t["net"],
-            fuel=t["fuel"],
-            orders=t["orders"],
+            income=total["income"],
+            net=total["net"],
+            fuel=total["fuel"],
+            orders=total["orders"],
             hours=t["hours"],
             expenses=round(exp_total, 2),
-            net_after_expenses=round(t["net"] - exp_total, 2),
+            net_after_expenses=round(total["net"] - exp_total, 2),
             exp_cats=exp_cats,
             pay_date=pay_date,
             card=p["card"], ship=p["ship"], first=p["first"], second=p["second"],
             left=p["left"], short=p["short"],
-            net_per_hour=round(t["net"] / t["hours"], 3) if t["hours"] else 0,
+            net_per_hour=round(total["net"] / t["hours"], 3) if t["hours"] else 0,
             best_day=best["date"] if best else None,
             worst_day=worst["date"] if worst else None,
             days=[(r["date"], r["net"], round(r["net"]/maxnet*100)) for r in items],
@@ -219,12 +223,12 @@ def dashboard(request):
     for i, r in enumerate(sorted_data):
         window = sorted_data[max(0, i - 6):i + 1]
         ma.append((r["date"], sum(x["net"] for x in window) / len(window)))
+    w, h = 600, 180
     # scale to 0..100 width/height
     if cum:
         ys = [y for _, y in cum] + [y for _, y in ma]
         ymin, ymax = min(ys), max(ys)
         rng = ymax - ymin or 1
-        w, h = 600, 180
         def pt(i, y):
             x = i / (len(sorted_data) - 1) * w if len(sorted_data) > 1 else w / 2
             yy = h - (y - ymin) / rng * h
@@ -252,6 +256,7 @@ def dashboard(request):
     net_min = min(nets) if nets else 0
     net_max = max(nets) if nets else 0
     net_range = net_max - net_min or 1
+    _cal.setfirstweekday(5)  # السبت أول يوم
     month_weeks = _cal.monthcalendar(cal_year, cal_month)
     cal_grid = []
     for week in month_weeks:
@@ -288,9 +293,9 @@ def dashboard(request):
         top5=sorted(data, key=lambda r: r["net"], reverse=True)[:5],
         bottom5=sorted(data, key=lambda r: r["net"])[:5],
         unit=dict(
-            income_per_order=round(t["income"] / t["orders"], 2) if t["orders"] else 0,
-            fuel_per_order=round(t["fuel"] / t["orders"], 2) if t["orders"] else 0,
-            net_per_order=round(t["net"] / t["orders"], 2) if t["orders"] else 0,
+            income_per_order=round(total["income"] / total["orders"], 2) if total["orders"] else 0,
+            fuel_per_order=round(total["fuel"] / total["orders"], 2) if total["orders"] else 0,
+            net_per_order=round(total["net"] / total["orders"], 2) if total["orders"] else 0,
         )))
 
 def dashboard_excel(request):
@@ -307,7 +312,7 @@ def dashboard_excel(request):
     ws.title = "الملخص"
     ws.sheet_view.rightToLeft = True
     ws.append(["العدد", "الساعات", "الطلبات", "الدخل", "البترول", "الصافي"])
-    ws.append([len(data), t["hours"], t["orders"], t["income"], t["fuel"], t["net"]])
+    ws.append([len(data), t["hours"], total["orders"], total["income"], total["fuel"], total["net"]])
     ws2 = wb.create_sheet("الفترات")
     ws2.sheet_view.rightToLeft = True
     ws2.append(["الفترة", "الدخل", "الصافي", "البترول", "الطلبات", "الساعات", "موعد الصرف"])
@@ -322,7 +327,7 @@ def dashboard_excel(request):
             pay_date = calc.next_month(date(y, m, 1), 3)
         else:
             pay_date = calc.next_month(date(y, m, 1), 13)
-        ws2.append([f"{start}-{end}/{m}-{y}", tt["income"], tt["net"], tt["fuel"], tt["orders"], tt["hours"], pay_date])
+        ws2.append([f"{start}-{end}/{m}-{y}", ttotal["income"], ttotal["net"], ttotal["fuel"], ttotal["orders"], tt["hours"], pay_date])
     res = HttpResponse(content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     res["Content-Disposition"] = 'attachment; filename="dashboard-summary.xlsx"'
     wb.save(res)
@@ -360,8 +365,9 @@ def expenses(request):  # صفحة مصروفات التشغيل: عرض الق�
         v = exp_form.cleaned_data
         Expense.objects.create(date=v["date"], category=v["category"], amount=v["amount"])
         return redirect("/expenses/")
-    year = request.GET.get("year")
-    month = request.GET.get("month")
+    today = timezone.localdate()
+    year = request.GET.get("year") or str(today.year)
+    month = request.GET.get("month") or str(today.month)
     exps = Expense.objects.all().order_by("-date")
     if year:
         exps = exps.filter(date__year=int(year))
