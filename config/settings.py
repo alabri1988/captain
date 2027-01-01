@@ -1,7 +1,31 @@
+import os
+import secrets
 from pathlib import Path  # مسار الملف/المجلد: نستخدمه لتحديد مجلد المشروع (BASE_DIR)
-from django.core.management.utils import get_random_secret_key  # توليد مفتاح سري عشوائي لـ Django
-BASE_DIR = Path(__file__).resolve().parent.parent  # مجلد المشروع (أبو config): هو جذر المشروع captain/
-SECRET_KEY = get_random_secret_key()  # مفتاح التشفير السري (يُولّد تلقائياً)
+
+BASE_DIR = Path(__file__).resolve().parent.parent  # مجلد المشروع: هو جذر captain/
+
+
+def _load_secret_key():
+    key = os.environ.get("SECRET_KEY") or os.environ.get("DJANGO_SECRET_KEY")
+    if key:
+        return key
+    key_file = BASE_DIR / ".secret_key"
+    try:
+        key = key_file.read_text(encoding="utf-8").strip()
+        if key:
+            return key
+    except FileNotFoundError:
+        pass
+    key = secrets.token_urlsafe(50)
+    try:
+        key_file.write_text(key, encoding="utf-8")
+        key_file.chmod(0o600)
+    except OSError:
+        pass
+    return key
+
+
+SECRET_KEY = _load_secret_key()
 DEBUG = True  # وضع التطوير (للتشغيل على جهازك فقط)
 ALLOWED_HOSTS = ["127.0.0.1", "localhost", "testserver"]  # المضيفون المسموحون بالوصول للتطبيق
 INSTALLED_APPS = ["log"]  # تطبيق log هو التطبيق الرئيسي للنظام

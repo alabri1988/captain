@@ -1,6 +1,10 @@
 import io
+import os
+import subprocess
+import sys
 from itertools import groupby
 from datetime import date
+from pathlib import Path
 
 from openpyxl import load_workbook
 from django.test import TestCase
@@ -20,6 +24,22 @@ def _filtered(year=None, month=None):
 
 def _periods(data):
     return [(key, calc.total(list(group))) for key, group in groupby(data, key=lambda r: calc.period(r["date"]))]
+
+
+class SecretKeyEnvironmentTests(TestCase):
+    def test_secret_key_comes_from_environment(self):
+        env = dict(os.environ, SECRET_KEY="test-secret-key-123")
+        code = (
+            "import os; "
+            "os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings'); "
+            "import django; django.setup(); "
+            "from django.conf import settings; print(settings.SECRET_KEY)"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            cwd=Path(__file__).resolve().parents[1],
+            env=env, capture_output=True, text=True, check=True)
+        self.assertEqual(result.stdout.strip(), "test-secret-key-123")
 
 
 class DashboardExcelExportTests(TestCase):
