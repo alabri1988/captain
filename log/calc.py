@@ -2,9 +2,10 @@ import math  # مكتبة الرياضيات: نستخدمها للتقريب ل
 from .models import Day  # استيراد نموذج يوم الشغل من الموديل
 
 from calendar import monthrange  # مكتبة التقويم: تعطينا عدد أيام أي شهر (علشان نعرف الشهر بينتهي يوم كام)
-from datetime import date, timedelta  # date = تاريخ، و timedelta = مدة زمنية (نضيف بها أيام على تاريخ)
+from datetime import date, datetime, timedelta  # date = تاريخ، و timedelta = مدة زمنية (نضيف بها أيام على تاريخ)
 
-DEFAULTS = {"price": 1.3, "kmh": 25, "l100": 8.5, "fuel": 0.229, "monthly_goal": 0.0}  # القيم الافتراضية للإعدادات
+DEFAULTS = {"price": 1.3, "kmh": 25, "l100": 8.5, "fuel": 0.229, "monthly_goal": 0.0,
+           "new_year": 2027, "new_year_price": 1.1}  # القيم الافتراضية للإعدادات
 
 
 def get_setting(key):  # قراءة قيمة إعداد من جدول Setting، مع الرجوع للقيمة الافتراضية عند عدم وجوده
@@ -16,14 +17,52 @@ def get_setting(key):  # قراءة قيمة إعداد من جدول Setting، 
     except Exception:
         pass
     return DEFAULTS[key]
-NEW_YEAR, NEW_YEAR_PRICE = date(2027, 1, 1), 1.1  # بداية السنة الجديدة 1-1-2027، وسعر الطلب فيها لشركة سنونو = 1.100 ريال عماني
+
+
+def _raw_setting(key):
+    try:
+        from .models import Setting
+        obj = Setting.objects.filter(key=key).first()
+        if obj and obj.value not in ("", None):
+            return str(obj.value)
+    except Exception:
+        pass
+    return None
+
+
+def _parse_new_year(raw):
+    raw = str(raw).strip()
+    if not raw:
+        return None
+    try:
+        return date(int(float(raw)), 1, 1)
+    except ValueError:
+        pass
+    try:
+        return date.fromisoformat(raw)
+    except ValueError:
+        pass
+    try:
+        return datetime.fromisoformat(raw.replace("Z", "+00:00")).date()
+    except ValueError:
+        return None
+
+
+def _new_year_start():
+    for key in ("new_year", "new_year_date", "new_year_start"):
+        raw = _raw_setting(key)
+        if raw:
+            parsed = _parse_new_year(raw)
+            if parsed:
+                return parsed
+    return date(DEFAULTS["new_year"], 1, 1)
 
 SHIP_FROM, SHIP = date(2026, 12, 14), 12  # الشحن/الاشتراك: يبدأ من 14-12-2026 وقيمته 12 (ويتكرر كل 28 يوم)
 KEYS = ["hours", "orders", "km", "liters", "fuel", "income", "net"]  # أسماء الأعمدة/الحقول اللي هنجمعها في الإجمالي
 
 
-def price_for(d):  # تعريف دالة price_for: تحدد سعر الطلب حسب التاريخ (من بداية السنة الجديدة يرجع كل طلب 1.1 ريال)
-    return NEW_YEAR_PRICE if d >= NEW_YEAR else get_setting("price")  # لو التاريخ في 1-1-2027 أو بعدها يبقى 1.1، وإلا السعر من الإعدادات
+def price_for(d):  # تحدد سعر الطلب حسب التاريخ: قبل تاريخ السنة الجديدة الإعداد price، ومنها سعر new_year_price
+    return get_setting("new_year_price") if d >= _new_year_start() else get_setting("price")
 
 
 def hours_text(hours):  # تحول الساعات العشريّة إلى نص "X ساعة تعني X ساعات وY دقائق" للعرض في التفاصيل
@@ -43,7 +82,7 @@ def row(d):  # تعريف دالة row: بتحول بيانات يوم واحد 
     km = d.hours * kmh  # الكيلومترات اليوم = ساعات الشغل × كم/ساعة
     liters = km * l100 / 100  # اللترات المستهلكة = الكيلومترات × لتر/100كم ÷ 100
     fuel = round(liters * fuel_price, 3)  # تكلفة البنزين = اللترات × سعر اللتر
-    income = round(d.orders * price_for(d.date), 3)  # الدخل = عدد الطلبات × سعر الطلب (1.3 قبل 2027 و1.1 من بداية 2027)، مقربًا لـ 3 علامات
+    income = round(d.orders * price_for(d.date), 3)  # الدخل = عدد الطلبات × سعر الطلب المناسب للتاريخ، مقربًا لـ 3 علامات
     net = round(income - fuel, 3)  # الصافي = الدخل - البنزين
     per_hour = round(net / d.hours, 3) if d.hours else 0  # متوسط الصافي في الساعة
     return dict(date=d.date, hours=d.hours, orders=d.orders, km=km, liters=round(liters, 3),  # نرجع سجل اليوم: التاريخ، الساعات، الطلبات، الكيلومترات، واللترات مقربة

@@ -8,6 +8,8 @@ import django
 
 django.setup()
 
+from datetime import date
+
 from django.db import IntegrityError
 from django.test import TestCase
 
@@ -79,6 +81,70 @@ class SettingsViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("price", response.context["form"].errors)
         self.assertEqual(Setting.objects.count(), 0)
+
+    def test_post_without_new_year_fields_keeps_existing(self):
+        Setting.objects.create(key="new_year", value="2026")
+        Setting.objects.create(key="new_year_price", value="2")
+        response = self.client.post("/settings/", {
+            "price": "1.5", "kmh": "30", "l100": "9", "fuel": "0.3",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(float(Setting.objects.get(key="price").value), 1.5)
+        self.assertEqual(int(Setting.objects.get(key="new_year").value), 2026)
+        self.assertEqual(float(Setting.objects.get(key="new_year_price").value), 2.0)
+
+
+class PriceFromSettingsTests(TestCase):
+    def test_default_prices(self):
+        self.assertEqual(calc.price_for(date(2026, 12, 31)), 1.3)
+        self.assertEqual(calc.price_for(date(2027, 1, 1)), 1.1)
+
+    def test_new_year_setting_moves_cutover(self):
+        Setting.objects.create(key="new_year", value="2026")
+        self.assertEqual(calc.price_for(date(2025, 12, 31)), 1.3)
+        self.assertEqual(calc.price_for(date(2026, 1, 1)), 1.1)
+
+    def test_new_year_price_setting(self):
+        Setting.objects.create(key="new_year_price", value="2")
+        self.assertEqual(calc.price_for(date(2026, 12, 31)), 1.3)
+        self.assertEqual(calc.price_for(date(2027, 1, 1)), 2.0)
+
+    def test_new_year_accepts_iso_date(self):
+        Setting.objects.create(key="new_year", value="2026-06-01")
+        self.assertEqual(calc.price_for(date(2026, 5, 31)), 1.3)
+        self.assertEqual(calc.price_for(date(2026, 6, 1)), 1.1)
+
+    def test_new_year_date_setting(self):
+        Setting.objects.create(key="new_year_date", value="2026-07-01")
+        self.assertEqual(calc.price_for(date(2026, 6, 30)), 1.3)
+        self.assertEqual(calc.price_for(date(2026, 7, 1)), 1.1)
+
+    def test_settings_form_saves_new_year_settings(self):
+        response = self.client.post("/settings/", {
+            "price": "1.3", "kmh": "25", "l100": "8.5", "fuel": "0.229",
+            "new_year": "2026", "new_year_price": "2",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(int(Setting.objects.get(key="new_year").value), 2026)
+        self.assertEqual(float(Setting.objects.get(key="new_year_price").value), 2.0)
+        self.assertEqual(calc.price_for(date(2026, 1, 1)), 2.0)
+
+    def test_settings_prefills_new_year_settings(self):
+        Setting.objects.create(key="new_year", value="2026")
+        Setting.objects.create(key="new_year_price", value="2")
+        response = self.client.get("/settings/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["form"].initial["new_year"], 2026)
+        self.assertEqual(response.context["form"].initial["new_year_price"], 2.0)
+
+    def test_settings_form_accepts_iso_new_year(self):
+        response = self.client.post("/settings/", {
+            "price": "1.3", "kmh": "25", "l100": "8.5", "fuel": "0.229",
+            "new_year": "2026-06-01", "new_year_price": "2",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(int(Setting.objects.get(key="new_year").value), 2026)
+        self.assertEqual(calc.price_for(date(2026, 6, 1)), 2.0)
 
 
 if __name__ == "__main__":

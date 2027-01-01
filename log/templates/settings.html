@@ -288,6 +288,18 @@
                         {{ form.fuel }}
                         {% for e in form.fuel.errors %}<span class="error">{{ e }}</span>{% endfor %}
                     </div>
+                    <div class="field">
+                        <label for="{{ form.new_year.id_for_label }}">{{ form.new_year.label }}</label>
+                        <span class="unit">يبدأ منها سعر الطلب الجديد</span>
+                        {{ form.new_year }}
+                        {% for e in form.new_year.errors %}<span class="error">{{ e }}</span>{% endfor %}
+                    </div>
+                    <div class="field">
+                        <label for="{{ form.new_year_price.id_for_label }}">{{ form.new_year_price.label }}</label>
+                        <span class="unit">ريال لكل طلب</span>
+                        {{ form.new_year_price }}
+                        {% for e in form.new_year_price.errors %}<span class="error">{{ e }}</span>{% endfor %}
+                    </div>
                 </div>
 
                 <div class="actions">

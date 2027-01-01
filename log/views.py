@@ -1,4 +1,4 @@
-from datetime import date, timedelta  # استيراد التاريخ ومدة زمنية
+from datetime import date, datetime, timedelta  # استيراد التاريخ ومدة زمنية
 from itertools import groupby  # استيراد groupby: تجمّع السجلات المتجاورة المتشابهة في مجموعات
 from django import forms  # استيراد نظام النماذج في Django
 from django.http import HttpResponse  # لإرجاع رد HTTP (ملف إكسل)
@@ -334,26 +334,62 @@ def dashboard_excel(request):
     return res
 
 
-class SettingForm(forms.Form):  # نموذج الإعدادات (سعر الطلب، كم/ساعة، لتر/100كم، سعر اللتر، الهدف الشهري)
+class YearField(forms.IntegerField):  # حقل سنة يقبل "2027" أو "2027-01-01" ويعيد السنة
+    def to_python(self, value):
+        if value in (None, ""):
+            return None
+        text = str(value).strip()
+        try:
+            return int(float(text))
+        except ValueError:
+            pass
+        try:
+            return date.fromisoformat(text).year
+        except ValueError:
+            pass
+        try:
+            return datetime.fromisoformat(text.replace("Z", "+00:00")).date().year
+        except ValueError:
+            return super().to_python(value)
+
+
+class SettingForm(forms.Form):  # نموذج الإعدادات (سعر الطلب، كم/ساعة، لتر/100كم، سعر اللتر، الهدف الشهري، سنة السعر الجديد وسعده)
     price = forms.FloatField(label="سعر الطلب", min_value=0)
     kmh = forms.FloatField(label="كم/ساعة", min_value=0)
     l100 = forms.FloatField(label="لتر/100كم", min_value=0)
     fuel = forms.FloatField(label="سعر اللتر", min_value=0)
     monthly_goal = forms.FloatField(label="الهدف الشهري (صافي)", min_value=0, required=False)
+    new_year = YearField(label="سنة السعر الجديد", min_value=1900, max_value=3000, required=False)
+    new_year_price = forms.FloatField(label="سعر السنة الجديدة", min_value=0, required=False)
+
+
+def _setting_initial_value(key, raw):
+    try:
+        return int(float(raw)) if key == "new_year" else float(raw)
+    except (TypeError, ValueError):
+        pass
+    if key == "new_year":
+        try:
+            return date.fromisoformat(raw).year
+        except (TypeError, ValueError):
+            return None
+    return None
 
 
 def settings(request):  # صفحة الإعدادات: عرض وتعديل قيم الإعدادات المخزنة في جدول Setting
-    initial = {"price": 1.3, "kmh": 25, "l100": 8.5, "fuel": 0.229}
+    initial = {"price": 1.3, "kmh": 25, "l100": 8.5, "fuel": 0.229,
+               "new_year": 2027, "new_year_price": 1.1}
     for s in Setting.objects.all():
         if s.key in initial:
-            try:
-                initial[s.key] = float(s.value)
-            except (TypeError, ValueError):
-                pass
+            value = _setting_initial_value(s.key, s.value)
+            if value is not None:
+                initial[s.key] = value
     form = SettingForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         v = form.cleaned_data
         for k, val in v.items():
+            if val is None:
+                continue
             Setting.objects.update_or_create(key=k, defaults={"value": str(val)})
         return redirect("/settings/")
     return render(request, "settings.html", {"form": form})
