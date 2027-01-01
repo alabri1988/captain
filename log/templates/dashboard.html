@@ -358,7 +358,7 @@
 
     <div class="wrap">
         <nav class="pager" aria-label="التنقل الرئيسي">
-            <a href="/">قائمة الطلبات</a>
+            <a href="/index/">قائمة الطلبات</a>
             <a href="/dashboard/" class="active" aria-current="page">لوحة التحكم</a>
             <a href="/settings/">الإعدادات</a>
             <a href="/expenses/">مصروفات التشغيل</a>
@@ -589,7 +589,7 @@
                 {% if d is None %}
                 <div class="cal-day empty"></div>
                 {% else %}
-                <a href="/?date={{ d.day|date:'Y-m-d' }}" class="cal-day {% if d.has_record %}has-record{% endif %}{% if d.zero_orders %} zero-orders{% endif %}{% if d.is_today %} today{% endif %}" style="background: rgba(15, 118, 110, {{ d.ratio }}); color: {% if d.ratio < 0.45 %}#12303a{% else %}#fff{% endif %};">
+                <a href="/index/?date={{ d.day|date:'Y-m-d' }}" class="cal-day {% if d.has_record %}has-record{% endif %}{% if d.zero_orders %} zero-orders{% endif %}{% if d.is_today %} today{% endif %}" style="background: rgba(15, 118, 110, {{ d.ratio }}); color: {% if d.ratio < 0.45 %}#12303a{% else %}#fff{% endif %};">
                     <div class="day-num">{{ d.day }}</div>
                     {% if d.has_record %}
                     <div class="day-net">{{ d.net|floatformat:2 }} ريال</div>

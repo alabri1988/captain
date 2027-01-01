@@ -351,7 +351,7 @@
 
     <div class="wrap">
         <nav class="pager" aria-label="التنقل الرئيسي">
-            <a href="/" class="active" aria-current="page">قائمة الطلبات</a>
+            <a href="/index/" class="active" aria-current="page">قائمة الطلبات</a>
             <a href="/dashboard/">لوحة التحكم</a>
             <a href="/settings/">الإعدادات</a>
             <a href="/expenses/">مصروفات التشغيل</a>
@@ -403,7 +403,7 @@
                     </select>
                 </label>
                 <button type="submit">تطبيق الفلترة</button>
-                <a class="reset" href="/">إعادة ضبط</a>
+                <a class="reset" href="/index/">إعادة ضبط</a>
                 <a class="reset" href="/excel/?year={{ selected_year }}&month={{ selected_month }}">تصدير Excel</a>
             </form>
         </div>
@@ -442,7 +442,7 @@
                             <td>{{ r.per_hour|floatformat:3 }} ريال/ساعة</td>
                             <td>
                                 <div style="display:flex;gap:6px;justify-content:center;">
-                                    <a href="/?edit={{ r.date|date:'Y-m-d' }}" class="edit-btn">تعديل</a>
+                                    <a href="/index/?edit={{ r.date|date:'Y-m-d' }}" class="edit-btn">تعديل</a>
                                     <form method="post" action="/delete/{{ r.date|date:'Y-m-d' }}/" onsubmit="return confirm('تأكيد حذف السجل؟')" style="margin:0;">
                                         {% csrf_token %}
                                         <button type="submit" class="del-btn">حذف</button>

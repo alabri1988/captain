@@ -82,6 +82,31 @@ class DeploymentSettingsTests(TestCase):
         self.assertEqual(origins, ["https://example.com", "https://www.example.com"])
 
 
+class NavigationTests(TestCase):
+    def test_orders_nav_links_to_index(self):
+        for url in ("/dashboard/", "/expenses/", "/settings/"):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, 'href="/index/">قائمة الطلبات')
+
+    def test_index_nav_and_reset_use_index(self):
+        response = self.client.get("/index/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'href="/index/" class="active" aria-current="page">قائمة الطلبات')
+        self.assertContains(response, 'href="/index/">إعادة ضبط')
+
+    def test_dashboard_calendar_opens_index(self):
+        response = self.client.get("/dashboard/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'href="/index/?date=')
+
+    def test_index_edit_links_use_index(self):
+        Day.objects.create(date=date(2026, 12, 5), hours=6, orders=3)
+        response = self.client.get("/index/?year=2026&month=12")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'href="/index/?edit=2026-12-05"')
+
+
 class DashboardExcelExportTests(TestCase):
     def setUp(self):
         Day.objects.create(date=date(2026, 11, 25), hours=6, orders=10)
