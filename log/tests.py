@@ -107,6 +107,44 @@ class NavigationTests(TestCase):
         self.assertContains(response, 'href="/index/?edit=2026-12-05"')
 
 
+class DashboardPeriodTotalsTests(TestCase):
+    def setUp(self):
+        Day.objects.create(date=date(2026, 12, 1), hours=4, orders=10)
+        Day.objects.create(date=date(2026, 12, 5), hours=4, orders=20)
+        Day.objects.create(date=date(2026, 12, 11), hours=4, orders=30)
+        Day.objects.create(date=date(2026, 12, 25), hours=4, orders=40)
+
+    def test_period_cards_use_period_totals_not_month_total(self):
+        response = self.client.get("/dashboard/?year=2026&month=12")
+        self.assertEqual(response.status_code, 200)
+        ctx = response.context
+        monthly = calc.total(_filtered(2026, 12))
+        self.assertEqual(ctx["total"], monthly)
+
+        expected = {
+            "1-10 / 12-2026": calc.total([r for r in _filtered(2026, 12) if r["date"].day <= 10]),
+            "11-20 / 12-2026": calc.total([r for r in _filtered(2026, 12) if 11 <= r["date"].day <= 20]),
+            "21-31 / 12-2026": calc.total([r for r in _filtered(2026, 12) if r["date"].day >= 21]),
+        }
+        self.assertEqual(len(ctx["periods"]), 3)
+        for period in ctx["periods"]:
+            totals = expected[period["label"]]
+            self.assertEqual(period["income"], totals["income"])
+            self.assertEqual(period["net"], totals["net"])
+            self.assertEqual(period["fuel"], totals["fuel"])
+            self.assertEqual(period["orders"], totals["orders"])
+            self.assertEqual(period["net_after_expenses"], round(totals["net"], 2))
+
+        self.assertNotEqual(ctx["periods"][0]["fuel"], monthly["fuel"])
+        self.assertNotEqual(ctx["periods"][0]["net"], monthly["net"])
+
+    def test_dashboard_context_total_is_not_none(self):
+        response = self.client.get("/dashboard/?year=2026&month=12")
+        self.assertEqual(response.status_code, 200)
+        self.assertIsInstance(response.context["total"], dict)
+        self.assertIn("fuel", response.context["total"])
+
+
 class DashboardExcelExportTests(TestCase):
     def setUp(self):
         Day.objects.create(date=date(2026, 11, 25), hours=6, orders=10)

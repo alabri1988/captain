@@ -190,7 +190,7 @@ def dashboard(request):  # دالة لوحة التحكم: تجمع الإحصا
         best = max(items, key=lambda r: r["net"]) if items else None
         worst = min(items, key=lambda r: r["net"]) if items else None
         maxnet = max((r["net"] for r in items), default=1) or 1
-        avg_net = total["net"] / len(items) if items else 0
+        avg_net = t["net"] / len(items) if items else 0
         alerts = []
         for r in items:
             if r["orders"] == 0:
@@ -199,18 +199,18 @@ def dashboard(request):  # دالة لوحة التحكم: تجمع الإحصا
                 alerts.append(f"يوم {r['date'].day}: صافي أقل من المتوسط")
         periods.append(dict(
             label=f"{start}-{end} / {m}-{y}",
-            income=total["income"],
-            net=total["net"],
-            fuel=total["fuel"],
-            orders=total["orders"],
+            income=t["income"],
+            net=t["net"],
+            fuel=t["fuel"],
+            orders=t["orders"],
             hours=t["hours"],
             expenses=round(exp_total, 2),
-            net_after_expenses=round(total["net"] - exp_total, 2),
+            net_after_expenses=round(t["net"] - exp_total, 2),
             exp_cats=exp_cats,
             pay_date=pay_date,
             card=p["card"], ship=p["ship"], first=p["first"], second=p["second"],
             left=p["left"], short=p["short"],
-            net_per_hour=round(total["net"] / t["hours"], 3) if t["hours"] else 0,
+            net_per_hour=round(t["net"] / t["hours"], 3) if t["hours"] else 0,
             best_day=best["date"] if best else None,
             worst_day=worst["date"] if worst else None,
             days=[(r["date"], r["net"], round(r["net"]/maxnet*100)) for r in items],
