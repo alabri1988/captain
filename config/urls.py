@@ -1,13 +1,13 @@
-from django.urls import path
-from log import views
+from django.urls import path  # path لتعريف مسار URL
+from log import views  # استيراد views من تطبيق log
 urlpatterns = [
-    path("", views.dashboard),
-    path("dashboard/", views.dashboard),
-    path("index/", views.index),
-    path("delete/<str:day>/", views.delete),
-    path("excel/", views.excel),
-    path("dashboard/excel/", views.dashboard_excel),
-    path("settings/", views.settings),
-    path("expenses/", views.expenses),
-    path("delete-expense/<int:exp_id>/", views.delete_expense),
+    path("", views.dashboard),  # الصفحة الرئيسية: dashboard
+    path("dashboard/", views.dashboard),  # لوحة التحكم
+    path("index/", views.index),  # صفحة الإدخال/العرض (index)
+    path("delete/<str:day>/", views.delete),  # حذف يوم (POST فقط)
+    path("excel/", views.excel),  # تصدير Excel للسجلات (index)
+    path("dashboard/excel/", views.dashboard_excel),  # تصدير Excel للوحة التحكم
+    path("settings/", views.settings),  # صفحة الإعدادات
+    path("expenses/", views.expenses),  # صفحة المصاريف
+    path("delete-expense/<int:exp_id>/", views.delete_expense),  # حذف مصروف (POST فقط)
 ]

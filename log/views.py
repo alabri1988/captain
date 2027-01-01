@@ -73,11 +73,11 @@ def excel(request):  # دالة تصدير إكسل: تستقبل الطلب و�
     ws.sheet_view.rightToLeft = True  # ضبط اتجاه الورقة من اليمين لليسار لتناسب العربية
     ws.append(["التاريخ", "الساعات", "الطلبات", "التفاصيل", "كم", "اللترات", "البترول", "الدخل", "الصافي", "متوسط الساعة"])  # عناوين أعمدة الورقة
     data = rows()  # نجلب كل الأيام المحسوبة جاهزة (نفس دالة العرض في الصفحة)
-    year = request.GET.get("year")
-    month = request.GET.get("month")
-    if year:
+    year = request.GET.get("year")  # سنة التصفية (اختيارية من رابط التحميل)
+    month = request.GET.get("month")  # شهر التصفية (اختياري)
+    if year:  # إذا تم تحديد سنة: نفلتر السجلات لتلك السنة
         data = [r for r in data if r["date"].year == int(year)]
-    if month:
+    if month:  # إذا تم تحديد شهر: نفلتر السجلات لذلك الشهر
         data = [r for r in data if r["date"].month == int(month)]
     for r in data:  # نلف على كل سجل يومي لكتابة صف في الإكسل
         ws.append([r["date"], r["hours"], r["orders"], r["details_display"], r["km"], r["liters"], r["fuel"], r["income"], r["net"], r["per_hour"]])
@@ -90,31 +90,31 @@ def excel(request):  # دالة تصدير إكسل: تستقبل الطلب و�
     wb.save(res)  # كتابة محتويات مصنف Excel داخل جسم الرد (res) نفسه
     return res  # إرجاع ملف الإكسل للمتصفح لتنزيله
 
-def dashboard(request):
-    today = timezone.localdate()
-    data = rows()
-    year = request.GET.get("year") or str(today.year)
-    month = request.GET.get("month") or str(today.month)
-    if year:
+def dashboard(request):  # دالة لوحة التحكم: تجمع الإحصائيات والفترات والتنبؤات وتعرض dashboard.html
+    today = timezone.localdate()  # تاريخ اليوم الحالي
+    data = rows()  # جلب كل الأيام المحسوبة
+    year = request.GET.get("year") or str(today.year)  # سنة التصفية (من الرابط أو الحالية)
+    month = request.GET.get("month") or str(today.month)  # شهر التصفية (من الرابط أو الحالي)
+    if year:  # إذا حُددت سنة: فلترة السجلات لتلك السنة
         data = [r for r in data if r["date"].year == int(year)]
-    if month:
+    if month:  # إذا حُدد شهر: فلترة السجلات لذلك الشهر
         data = [r for r in data if r["date"].month == int(month)]
-    today = timezone.localdate()
-    total = calc.total(data)
-    years = sorted({d.date.year for d in Day.objects.all()})
-    all_data = rows()
-    current_key = calc.period(today)
-    current_items = [r for r in all_data if calc.period(r["date"]) == current_key]
-    payout = calc.payout(current_items, current_key)
-    accounts = calc.split_accounts(payout["left"])
-    dec_data = [r for r in all_data if r["date"].year == today.year and r["date"].month == today.month]
-    worked = len(dec_data)
-    avg_net = (sum(r["net"] for r in dec_data) / worked) if worked else 0
-    import calendar as _calm
-    total_days_month = _calm.monthrange(today.year, today.month)[1]
-    remaining = total_days_month - (max((r["date"].day for r in dec_data), default=0))
-    projected = sum(r["net"] for r in dec_data) + avg_net * remaining
-    forecast = dict(worked=worked, avg=avg_net, remaining=remaining, projected=projected,
+    today = timezone.localdate()  # إعادة حساب تاريخ اليوم (لضمان الاتساق)
+    total = calc.total(data)  # إجمالي السجلات المفلترة
+    years = sorted({d.date.year for d in Day.objects.all()})  # قائمة السنوات المتوفرة
+    all_data = rows()  # جلب كل الأيام (بدون تصفية) للحسابات (فترة حالية، توقع...)
+    current_key = calc.period(today)  # مفتاح الفترة الحالية (1/11/21)
+    current_items = [r for r in all_data if calc.period(r["date"]) == current_key]  # سجلات الفترة الحالية
+    payout = calc.payout(current_items, current_key)  # حساب كشف الدفع للفترة الحالية
+    accounts = calc.split_accounts(payout["left"])  # تقسيم المتبقي على حسابين
+    dec_data = [r for r in all_data if r["date"].year == today.year and r["date"].month == today.month]  # سجلات الشهر الحالي
+    worked = len(dec_data)  # عدد الأيام المعمولة في الشهر
+    avg_net = (sum(r["net"] for r in dec_data) / worked) if worked else 0  # متوسط الصافي في اليوم
+    import calendar as _calm  # مكتبة التقويم (لعدد أيام الشهر)
+    total_days_month = _calm.monthrange(today.year, today.month)[1]  # عدد أيام الشهر الحالي
+    remaining = total_days_month - (max((r["date"].day for r in dec_data), default=0))  # الأيام المتبقية (من آخر يوم معمول)
+    projected = sum(r["net"] for r in dec_data) + avg_net * remaining  # التوقع (الصافي current + avg * remaining)
+    forecast = dict(worked=worked, avg=avg_net, remaining=remaining, projected=projected,  # بطاقة التوقع
                    current=sum(r["net"] for r in dec_data),
                    diff=projected - sum(r["net"] for r in dec_data))
 
@@ -183,33 +183,33 @@ def dashboard(request):
         prev = p
 
     # قسم «أيام الأسبوع»: متوسط الصافي والطلبات والساعات لكل يوم من السبت إلى الجمعة
-    day_names = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"]
-    buckets = [{"name": n, "net": 0.0, "orders": 0, "hours": 0.0, "count": 0} for n in day_names]
-    for r in data:
-        idx = (r["date"].weekday() + 2) % 7
-        b = buckets[idx]
-        b["net"] += r["net"]; b["orders"] += r["orders"]; b["hours"] += r["hours"]; b["count"] += 1
-    for b in buckets:
-        c = b["count"] or 1
-        b["avg_net"] = round(b["net"] / c, 2) if b["count"] else 0
-        b["avg_orders"] = round(b["orders"] / c, 1) if b["count"] else 0
-        b["avg_hours"] = round(b["hours"] / c, 1) if b["count"] else 0
-    active = [b for b in buckets if b["count"]]
-    best = max(active, key=lambda b: b["avg_net"]) if active else None
-    worst = min(active, key=lambda b: b["avg_net"]) if active else None
+    day_names = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"]  # أسماء أيام الأسبوع (السبت أولًا)
+    buckets = [{"name": n, "net": 0.0, "orders": 0, "hours": 0.0, "count": 0} for n in day_names]  # حاوية لكل يوم (صافي، طلبات، ساعات، عدد)
+    for r in data:  # نوزع كل سجل على حاوية يوم الأسبوع المناسب
+        idx = (r["date"].weekday() + 2) % 7  # تحويل weekday() (الاثنين=0) إلى فهرس (السبت=0)
+        b = buckets[idx]  # حاوية يوم هذا السجل
+        b["net"] += r["net"]; b["orders"] += r["orders"]; b["hours"] += r["hours"]; b["count"] += 1  # تجميع القيم
+    for b in buckets:  # حساب المعدلات لكل يوم
+        c = b["count"] or 1  # مقسوم (تجنب القسمة على صفر)
+        b["avg_net"] = round(b["net"] / c, 2) if b["count"] else 0  # متوسط الصافي
+        b["avg_orders"] = round(b["orders"] / c, 1) if b["count"] else 0  # متوسط الطلبات
+        b["avg_hours"] = round(b["hours"] / c, 1) if b["count"] else 0  # متوسط الساعات
+    active = [b for b in buckets if b["count"]]  # الأيام التي لديها بيانات
+    best = max(active, key=lambda b: b["avg_net"]) if active else None  # أفضل يوم (أعلى متوسط صافي)
+    worst = min(active, key=lambda b: b["avg_net"]) if active else None  # أسوأ يوم (أقل متوسط صافي)
 
     # بطاقة «الهدف الشهري»
     import calendar as _cal
-    goal = calc.get_setting("monthly_goal")
-    cm_data = [r for r in all_data if r["date"].year == today.year and r["date"].month == today.month]
-    cm_net = sum(r["net"] for r in cm_data)
-    total_days = _cal.monthrange(today.year, today.month)[1]
-    remaining_days = total_days - today.day
-    progress = (cm_net / goal * 100) if goal else 0
-    required_avg = ((goal - cm_net) / remaining_days) if (goal and remaining_days > 0) else 0
-    expected = goal * (today.day / total_days) if goal else 0
-    status = "متقدم" if cm_net >= expected else "متأخر"
-    goal_card = dict(goal=goal, current=cm_net, progress=round(progress, 1), remaining=round(goal - cm_net, 2),
+    goal = calc.get_setting("monthly_goal")  # الهدف الشهري (صافي)
+    cm_data = [r for r in all_data if r["date"].year == today.year and r["date"].month == today.month]  # سجلات الشهر الحالي
+    cm_net = sum(r["net"] for r in cm_data)  # صافي الشهر الحالي
+    total_days = _cal.monthrange(today.year, today.month)[1]  # عدد أيام الشهر
+    remaining_days = total_days - today.day  # الأيام المتبقية
+    progress = (cm_net / goal * 100) if goal else 0  # نسبة التقدم %
+    required_avg = ((goal - cm_net) / remaining_days) if (goal and remaining_days > 0) else 0  # المطلوب في اليوم للوصول للهدف
+    expected = goal * (today.day / total_days) if goal else 0  # التقدم المتوقع حسب اليوم
+    status = "متقدم" if cm_net >= expected else "متأخر"  # حالة التقدم
+    goal_card = dict(goal=goal, current=cm_net, progress=round(progress, 1), remaining=round(goal - cm_net, 2),  # بطاقة الهدف
                      remaining_days=remaining_days, required_avg=round(required_avg, 2), status=status)
 
     # منحنى الصافي التراكمي + متوسط متحرك 7 أيام
