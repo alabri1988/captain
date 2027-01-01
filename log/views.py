@@ -312,7 +312,7 @@ def dashboard_excel(request):
     ws.title = "الملخص"
     ws.sheet_view.rightToLeft = True
     ws.append(["العدد", "الساعات", "الطلبات", "الدخل", "البترول", "الصافي"])
-    ws.append([len(data), t["hours"], total["orders"], total["income"], total["fuel"], total["net"]])
+    ws.append([len(data), t["hours"], t["orders"], t["income"], t["fuel"], t["net"]])
     ws2 = wb.create_sheet("الفترات")
     ws2.sheet_view.rightToLeft = True
     ws2.append(["الفترة", "الدخل", "الصافي", "البترول", "الطلبات", "الساعات", "موعد الصرف"])
@@ -327,7 +327,7 @@ def dashboard_excel(request):
             pay_date = calc.next_month(date(y, m, 1), 3)
         else:
             pay_date = calc.next_month(date(y, m, 1), 13)
-        ws2.append([f"{start}-{end}/{m}-{y}", ttotal["income"], ttotal["net"], ttotal["fuel"], ttotal["orders"], tt["hours"], pay_date])
+        ws2.append([f"{start}-{end}/{m}-{y}", tt["income"], tt["net"], tt["fuel"], tt["orders"], tt["hours"], pay_date])
     res = HttpResponse(content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     res["Content-Disposition"] = 'attachment; filename="dashboard-summary.xlsx"'
     wb.save(res)
