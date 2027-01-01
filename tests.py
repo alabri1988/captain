@@ -14,7 +14,8 @@ from django.db import IntegrityError
 from django.test import TestCase
 
 from log import calc
-from log.models import Setting
+from log.models import Day, Expense, Setting
+from log.views import DayForm, ExpenseForm
 
 
 class SettingModelTests(TestCase):
@@ -145,6 +146,45 @@ class PriceFromSettingsTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(int(Setting.objects.get(key="new_year").value), 2026)
         self.assertEqual(calc.price_for(date(2026, 6, 1)), 2.0)
+
+
+class FormValidationTests(TestCase):
+    def test_expense_negative_amount_invalid(self):
+        form = ExpenseForm(data={"date": "2026-12-01", "category": "وقود", "amount": "-1"})
+        self.assertFalse(form.is_valid())
+        self.assertIn("amount", form.errors)
+
+    def test_expense_zero_amount_valid(self):
+        form = ExpenseForm(data={"date": "2026-12-01", "category": "وقود", "amount": "0"})
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_expense_nan_amount_invalid(self):
+        form = ExpenseForm(data={"date": "2026-12-01", "category": "وقود", "amount": "nan"})
+        self.assertFalse(form.is_valid())
+        self.assertIn("amount", form.errors)
+
+    def test_day_bounds_and_negative_values(self):
+        base = {"date": "2026-12-01"}
+        self.assertTrue(DayForm(data={**base, "hours": "0", "orders": "0"}).is_valid())
+        self.assertTrue(DayForm(data={**base, "hours": "24", "orders": "0"}).is_valid())
+        self.assertFalse(DayForm(data={**base, "hours": "-1", "orders": "1"}).is_valid())
+        self.assertFalse(DayForm(data={**base, "hours": "25", "orders": "1"}).is_valid())
+        self.assertFalse(DayForm(data={**base, "hours": "8", "orders": "-1"}).is_valid())
+        self.assertFalse(DayForm(data={**base, "hours": "nan", "orders": "1"}).is_valid())
+
+    def test_expense_view_rejects_negative_amount(self):
+        response = self.client.post("/expenses/", {
+            "date": "2026-12-01", "category": "وقود", "amount": "-1",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Expense.objects.count(), 0)
+
+    def test_day_view_rejects_negative_orders(self):
+        response = self.client.post("/", {
+            "date": "2026-12-01", "hours": "8", "orders": "-1", "details": "",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Day.objects.filter(date="2026-12-01").exists())
 
 
 if __name__ == "__main__":

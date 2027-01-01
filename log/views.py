@@ -1,3 +1,4 @@
+import math
 from datetime import date, datetime, timedelta  # استيراد التاريخ ومدة زمنية
 from itertools import groupby  # استيراد groupby: تجمّع السجلات المتجاورة المتشابهة في مجموعات
 from django import forms  # استيراد نظام النماذج في Django
@@ -13,12 +14,57 @@ class DayForm(forms.Form):  # تعريف نموذج الإدخال DayForm: يم
     date = forms.DateField(label="التاريخ", widget=forms.DateInput(attrs={"type": "date"}))  # حقل التاريخ: عنوانه "التاريخ"، ويظهر في الصفحة كمنتقي تاريخ HTML5 من نوع date
     hours = forms.FloatField(label="ساعات العمل", min_value=0, max_value=24)  # حقل ساعات العمل: رقم عشري بين 0 و24 ساعة كحد أقصى في اليوم
     orders = forms.IntegerField(label="عدد الطلبات", min_value=0)  # حقل عدد الطلبات: عدد صحيح لا يقل عن 0
-    details = forms.CharField(label="التفاصيل", required=False, widget=forms.Textarea(attrs={"rows": 2}))  # حقل التفاصيل: ملاحظات اختيارية عن اليوم
+    details = forms.CharField(label="التفاصيل", required=False, widget=forms.Textarea(attrs={"rows": 2}))
+
+    def clean_hours(self):
+        hours = self.cleaned_data.get("hours")
+        if hours is not None:
+            if not math.isfinite(hours):
+                raise forms.ValidationError("أدخل ساعات عددية صحيحة")
+            if hours < 0 or hours > 24:
+                raise forms.ValidationError("ساعات العمل يجب أن تكون بين 0 و24")
+        return hours
+
+    def clean_orders(self):
+        orders = self.cleaned_data.get("orders")
+        if orders is not None and orders < 0:
+            raise forms.ValidationError("عدد الطلبات لا يمكن أن يكون سالبًا")
+        return orders
+
+    def clean(self):
+        cleaned = super().clean()
+        hours = cleaned.get("hours")
+        orders = cleaned.get("orders")
+        if hours is not None and (not math.isfinite(hours) or hours < 0 or hours > 24):
+            self.add_error("hours", "ساعات العمل يجب أن تكون بين 0 و24")
+        if orders is not None and orders < 0:
+            self.add_error("orders", "عدد الطلبات لا يمكن أن يكون سالبًا")
+        return cleaned
+
 
 class ExpenseForm(forms.Form):
     date = forms.DateField(label="التاريخ", widget=forms.DateInput(attrs={"type": "date"}))
     category = forms.CharField(label="الفئة", max_length=100)
     amount = forms.FloatField(label="المبلغ", min_value=0)
+
+    def clean_amount(self):
+        amount = self.cleaned_data.get("amount")
+        if amount is not None:
+            if not math.isfinite(amount):
+                raise forms.ValidationError("أدخل مبلغًا عدديًا صحيحًا")
+            if amount < 0:
+                raise forms.ValidationError("المبلغ لا يمكن أن يكون سالبًا")
+        return amount
+
+    def clean(self):
+        cleaned = super().clean()
+        amount = cleaned.get("amount")
+        if amount is not None and amount < 0:
+            self.add_error("amount", "المبلغ لا يمكن أن يكون سالبًا")
+        category = cleaned.get("category")
+        if category is not None and not category.strip():
+            self.add_error("category", "الفئة مطلوبة")
+        return cleaned
 
 def rows():  # تعريف دالة rows: تجهز كل أيام الشغل من قاعدة البيانات محسوبة وجاهزة للعرض أو التصدير
     data = [calc.row(d) for d in Day.objects.order_by("date")]  # نجلب كل سجلات Day مرتبة بالتاريخ تصاعديًا، ونحول كل يوم بسطر calc.row إلى سجل حسابي (كم/لitres/صافي...)
@@ -334,7 +380,7 @@ def dashboard_excel(request):
     return res
 
 
-class YearField(forms.IntegerField):  # حقل سنة يقبل "2027" أو "2027-01-01" ويعيد السنة
+class YearField(forms.IntegerField):
     def to_python(self, value):
         if value in (None, ""):
             return None
